@@ -1,9 +1,0 @@
-README.md
-pyproject.toml
-src/epy_kepygit/__init__.py
-src/epy_kepygit/_kepygit.py
-src/epy_kepygit.egg-info/PKG-INFO
-src/epy_kepygit.egg-info/SOURCES.txt
-src/epy_kepygit.egg-info/dependency_links.txt
-src/epy_kepygit.egg-info/top_level.txt
-tests/test_kepygit.py
