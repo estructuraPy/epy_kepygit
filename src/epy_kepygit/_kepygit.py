@@ -13,7 +13,7 @@ import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from difflib import unified_diff
 from pathlib import Path
 
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS kepy_versions (
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _blocks(text: str) -> list[str]:
@@ -84,7 +84,7 @@ class KepyGit:
         """Close the store."""
         self._conn.close()
 
-    def __enter__(self) -> "KepyGit":
+    def __enter__(self) -> KepyGit:  # noqa: PYI034
         return self
 
     def __exit__(self, *exc: object) -> None:
@@ -141,6 +141,13 @@ class KepyGit:
         self._conn.commit()
         changed = len(set(manifest) - set(parent))
         return Version(version, _sha(text), created, changed)
+
+    def paths(self) -> list[str]:
+        """Return every document that carries versions."""
+        rows = self._conn.execute(
+            "SELECT DISTINCT path FROM kepy_versions ORDER BY path"
+        ).fetchall()
+        return [str(row[0]) for row in rows]
 
     def versions(self, path: str) -> list[Version]:
         """Return every version of ``path``, oldest first."""
