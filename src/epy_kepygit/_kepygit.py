@@ -13,7 +13,7 @@ import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from difflib import unified_diff
 from pathlib import Path
 
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS kepy_versions (
 
 
 def _now() -> str:
-    return datetime.now(UTC).isoformat()
+    return datetime.now(timezone.utc).isoformat()  # noqa: UP017
 
 
 def _blocks(text: str) -> list[str]:
