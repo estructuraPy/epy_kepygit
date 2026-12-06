@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS kepy_versions (
     manifest TEXT NOT NULL,
     sha256 TEXT NOT NULL,
     created_at TEXT NOT NULL,
+    diff TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (path, version)
 );
 """
@@ -79,6 +80,17 @@ class KepyGit:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(self._path)
         self._conn.executescript(_SCHEMA)
+        columns = {
+            str(row[1])
+            for row in self._conn.execute(
+                "PRAGMA table_info(kepy_versions)"
+            )
+        }
+        if "diff" not in columns:
+            self._conn.execute(
+                "ALTER TABLE kepy_versions ADD COLUMN "
+                "diff TEXT NOT NULL DEFAULT ''"
+            )
 
     def close(self) -> None:
         """Close the store."""
@@ -132,11 +144,20 @@ class KepyGit:
                 (sha, block),
             )
         created = _now()
+        parent_text = self._text(parent) if parent else ""
+        delta = diff_text(parent_text, text, name=path)
         self._conn.execute(
             "INSERT INTO kepy_versions"
-            "(path, version, manifest, sha256, created_at) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (path, version, json.dumps(manifest), _sha(text), created),
+            "(path, version, manifest, sha256, created_at, diff) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                path,
+                version,
+                json.dumps(manifest),
+                _sha(text),
+                created,
+                delta,
+            ),
         )
         self._conn.commit()
         changed = len(set(manifest) - set(parent))
@@ -187,6 +208,17 @@ class KepyGit:
         old = self.content(path, before)
         new = self.content(path, after)
         return diff_text(old, new, name=path)
+
+    def version_diff(self, path: str, version: int) -> str:
+        """Return the stored diff of one version against its parent."""
+        row = self._conn.execute(
+            "SELECT diff FROM kepy_versions "
+            "WHERE path = ? AND version = ?",
+            (path, version),
+        ).fetchone()
+        if row is None:
+            raise KeyError(f"{path} has no version {version}")
+        return str(row[0])
 
     def restore(self, path: str, version: int) -> Version:
         """Append a version whose text is an older version's text."""
