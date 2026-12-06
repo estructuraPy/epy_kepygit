@@ -29,3 +29,12 @@ def test_diff_is_line_level(tmp_path: Path) -> None:
         diff = git.diff("doc", 1, 2)
         assert "-two" in diff and "+TWO" in diff
         assert "@@" in diff
+
+
+def test_each_version_keeps_its_diff(tmp_path: Path) -> None:
+    with KepyGit(tmp_path / "p.kepy") as git:
+        git.commit("doc", "A\n\nB")
+        git.commit("doc", "A\n\nC")
+        delta = git.version_diff("doc", 2)
+        assert "-B" in delta and "+C" in delta
+        assert git.version_diff("doc", 1)
