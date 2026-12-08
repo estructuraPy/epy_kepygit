@@ -82,14 +82,11 @@ class KepyGit:
         self._conn.executescript(_SCHEMA)
         columns = {
             str(row[1])
-            for row in self._conn.execute(
-                "PRAGMA table_info(kepy_versions)"
-            )
+            for row in self._conn.execute("PRAGMA table_info(kepy_versions)")
         }
         if "diff" not in columns:
             self._conn.execute(
-                "ALTER TABLE kepy_versions ADD COLUMN "
-                "diff TEXT NOT NULL DEFAULT ''"
+                "ALTER TABLE kepy_versions ADD COLUMN diff TEXT NOT NULL DEFAULT ''"
             )
 
     def close(self) -> None:
@@ -139,8 +136,7 @@ class KepyGit:
         version = (latest[0] if latest is not None else 0) + 1
         for block, sha in zip(_blocks(text), manifest):
             self._conn.execute(
-                "INSERT OR IGNORE INTO kepy_blobs(sha256, text) "
-                "VALUES (?, ?)",
+                "INSERT OR IGNORE INTO kepy_blobs(sha256, text) VALUES (?, ?)",
                 (sha, block),
             )
         created = _now()
@@ -195,8 +191,7 @@ class KepyGit:
     def content(self, path: str, version: int) -> str:
         """Return the full text of one version."""
         row = self._conn.execute(
-            "SELECT manifest FROM kepy_versions "
-            "WHERE path = ? AND version = ?",
+            "SELECT manifest FROM kepy_versions WHERE path = ? AND version = ?",
             (path, version),
         ).fetchone()
         if row is None:
@@ -212,8 +207,7 @@ class KepyGit:
     def version_diff(self, path: str, version: int) -> str:
         """Return the stored diff of one version against its parent."""
         row = self._conn.execute(
-            "SELECT diff FROM kepy_versions "
-            "WHERE path = ? AND version = ?",
+            "SELECT diff FROM kepy_versions WHERE path = ? AND version = ?",
             (path, version),
         ).fetchone()
         if row is None:
