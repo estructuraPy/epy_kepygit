@@ -1,0 +1,8 @@
+{
+  "settings_id": "store_format",
+  "version": "1.0.0",
+  "description": "How a document is cut into content-addressed blocks and how a version diff is labelled.",
+  "audit_status": "n_a",
+  "block_separator": "\n\n",
+  "diff_labels": {"before": "before", "after": "after"}
+}

@@ -9,15 +9,20 @@ line diff.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from difflib import unified_diff
 from pathlib import Path
 
-__all__ = ["KepyGit", "Version", "diff_text"]
+from epy_kepygit._core._text import (
+    block_separator,
+    blocks,
+    diff_text,
+    sha,
+)
+
+__all__ = ["KepyGit", "Version"]
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS kepy_blobs (
@@ -38,27 +43,6 @@ CREATE TABLE IF NOT EXISTS kepy_versions (
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()  # noqa: UP017
-
-
-def _blocks(text: str) -> list[str]:
-    return text.split("\n\n")
-
-
-def _sha(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def diff_text(old: str, new: str, *, name: str = "document") -> str:
-    """Return a unified, line-by-line diff between two texts."""
-    return "\n".join(
-        unified_diff(
-            old.splitlines(),
-            new.splitlines(),
-            fromfile=f"{name} (before)",
-            tofile=f"{name} (after)",
-            lineterm="",
-        )
-    )
 
 
 @dataclass(frozen=True)
@@ -86,7 +70,8 @@ class KepyGit:
         }
         if "diff" not in columns:
             self._conn.execute(
-                "ALTER TABLE kepy_versions ADD COLUMN diff TEXT NOT NULL DEFAULT ''"
+                "ALTER TABLE kepy_versions "
+                "ADD COLUMN diff TEXT NOT NULL DEFAULT ''"
             )
 
     def close(self) -> None:
@@ -111,19 +96,19 @@ class KepyGit:
 
     def _text(self, manifest: list[str]) -> str:
         parts: list[str] = []
-        for sha in manifest:
+        for digest in manifest:
             row = self._conn.execute(
-                "SELECT text FROM kepy_blobs WHERE sha256 = ?", (sha,)
+                "SELECT text FROM kepy_blobs WHERE sha256 = ?", (digest,)
             ).fetchone()
             if row is None:
-                raise KeyError(f"blob {sha} is missing")
+                raise KeyError(f"blob {digest} is missing")
             parts.append(row[0])
-        return "\n\n".join(parts)
+        return block_separator().join(parts)
 
     def commit(self, path: str, text: str) -> Version:
         """Record ``text`` as a new version of ``path`` when it changed."""
         latest = self._latest(path)
-        manifest = [_sha(block) for block in _blocks(text)]
+        manifest = [sha(block) for block in blocks(text)]
         if latest is not None and latest[1] == manifest:
             version, _ = latest
             row = self._conn.execute(
@@ -134,10 +119,11 @@ class KepyGit:
             return Version(version, row[0], row[1], 0)
         parent = latest[1] if latest is not None else []
         version = (latest[0] if latest is not None else 0) + 1
-        for block, sha in zip(_blocks(text), manifest):
+        for block, digest in zip(blocks(text), manifest, strict=True):
             self._conn.execute(
-                "INSERT OR IGNORE INTO kepy_blobs(sha256, text) VALUES (?, ?)",
-                (sha, block),
+                "INSERT OR IGNORE INTO kepy_blobs(sha256, text) "
+                "VALUES (?, ?)",
+                (digest, block),
             )
         created = _now()
         parent_text = self._text(parent) if parent else ""
@@ -150,14 +136,14 @@ class KepyGit:
                 path,
                 version,
                 json.dumps(manifest),
-                _sha(text),
+                sha(text),
                 created,
                 delta,
             ),
         )
         self._conn.commit()
         changed = len(set(manifest) - set(parent))
-        return Version(version, _sha(text), created, changed)
+        return Version(version, sha(text), created, changed)
 
     def paths(self) -> list[str]:
         """Return every document that carries versions."""
@@ -175,12 +161,12 @@ class KepyGit:
         ).fetchall()
         result: list[Version] = []
         previous: set[str] = set()
-        for version, manifest_json, sha, created in rows:
+        for version, manifest_json, digest, created in rows:
             manifest = json.loads(manifest_json)
             result.append(
                 Version(
                     int(version),
-                    sha,
+                    digest,
                     created,
                     len(set(manifest) - previous),
                 )
@@ -191,7 +177,8 @@ class KepyGit:
     def content(self, path: str, version: int) -> str:
         """Return the full text of one version."""
         row = self._conn.execute(
-            "SELECT manifest FROM kepy_versions WHERE path = ? AND version = ?",
+            "SELECT manifest FROM kepy_versions "
+            "WHERE path = ? AND version = ?",
             (path, version),
         ).fetchone()
         if row is None:
