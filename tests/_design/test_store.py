@@ -1,4 +1,4 @@
-"""Tests for the kepy mini-git."""
+"""Tests of ``epy_kepygit._design._store`` (the versioned store)."""
 
 import sqlite3
 from pathlib import Path
@@ -83,7 +83,80 @@ def test_old_store_gains_diff_column(tmp_path: Path) -> None:
     conn.close()
     with KepyGit(path) as git:
         columns = {
-            str(row[1]) for row in git._conn.execute("PRAGMA table_info(kepy_versions)")
+            str(row[1])
+            for row in git._conn.execute("PRAGMA table_info(kepy_versions)")
         }
         assert "diff" in columns
         assert git.version_diff("doc", 1) == ""
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "version", "changed"),
+    [
+        ("A\n\nB", "A\n\nB", 1, 0),
+        ("A\n\nB", "A\n\nB\n\nC", 2, 1),
+        ("A\n\nB", "A\n\nX", 2, 1),
+        ("A\n\nB", "X\n\nY", 2, 2),
+        ("A\n\nB", "B\n\nA", 2, 0),
+        ("A", "", 2, 1),
+    ],
+)
+def test_commit_reports_the_version_and_the_blocks_it_wrote(
+    tmp_path: Path, first: str, second: str, version: int, changed: int
+) -> None:
+    with KepyGit(tmp_path / "p.kepy") as git:
+        git.commit("doc", first)
+        result = git.commit("doc", second)
+        assert (result.version, result.changed) == (version, changed)
+        assert git.content("doc", result.version) == second
+
+
+@pytest.mark.parametrize("target", [1, 2, 3])
+def test_restore_returns_each_older_text_as_a_new_version(
+    tmp_path: Path, target: int
+) -> None:
+    texts = {1: "one", 2: "one\n\ntwo", 3: "three"}
+    with KepyGit(tmp_path / "p.kepy") as git:
+        for text in texts.values():
+            git.commit("doc", text)
+        restored = git.restore("doc", target)
+        latest_same = target == 3
+        assert restored.version == (3 if latest_same else 4)
+        assert git.content("doc", restored.version) == texts[target]
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "expected_lines"),
+    [
+        (1, 2, ["-two", "+TWO"]),
+        (2, 1, ["-TWO", "+two"]),
+        (1, 1, []),
+    ],
+)
+def test_diff_between_two_versions_names_the_changed_lines(
+    tmp_path: Path, before: int, after: int, expected_lines: list[str]
+) -> None:
+    with KepyGit(tmp_path / "p.kepy") as git:
+        git.commit("doc", "one\ntwo\nthree")
+        git.commit("doc", "one\nTWO\nthree")
+        diff = git.diff("doc", before, after)
+        for line in expected_lines:
+            assert line in diff.splitlines()
+        assert (diff == "") is (not expected_lines)
+
+
+def test_two_documents_share_identical_blocks(tmp_path: Path) -> None:
+    with KepyGit(tmp_path / "p.kepy") as git:
+        git.commit("a", "same\n\nonly a")
+        git.commit("b", "same\n\nonly b")
+        assert git.blob_count() == 3
+        assert git.paths() == ["a", "b"]
+
+
+def test_a_store_reopens_with_its_history(tmp_path: Path) -> None:
+    location = tmp_path / "nested" / "p.kepy"
+    with KepyGit(location) as git:
+        git.commit("doc", "A\n\nB")
+    with KepyGit(location) as again:
+        assert again.content("doc", 1) == "A\n\nB"
+        assert [v.version for v in again.versions("doc")] == [1]
