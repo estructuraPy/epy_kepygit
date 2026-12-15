@@ -211,7 +211,9 @@ def _state_units(
         renamed = None
         kind = _kind(digests, kinds, b_digest, has_base)
         if kind == "deleted_vs_modified" and b_digest is not None:
-            renamed = _rename_target(sides, key, b_digest, digests)
+            renamed = _rename_target(
+                sides, key, b_digest, digests, set(base_entries)
+            )
             kind = "renamed" if renamed else kind
         changed_by = {
             s.label: _blame(s, key, base_rec.fingerprint if base_rec else None)
@@ -238,11 +240,12 @@ def _rename_target(
     key: str,
     base_digest: str,
     digests: dict[str, str | None],
+    known: set[str],
 ) -> str | None:
     for side in sides:
         if digests[side.label] is None:
             for other, entry in sorted(side.state.items()):
-                if other != key and entry.digest == base_digest:
+                if other not in known and entry.digest == base_digest:
                     return other
     return None
 
