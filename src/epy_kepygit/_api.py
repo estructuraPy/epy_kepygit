@@ -3,11 +3,91 @@
 Mini-git versioning and line diffs over a kepy store: :class:`KepyGit`
 commits, restores and diffs documents, :class:`Version` describes one
 version, and :func:`diff_text` diffs two plain texts.
+
+Reconciliation joins two or more versions of one project into ONE new
+file: :func:`find_project_versions` / :func:`find_sync_conflicts` locate
+the versions in a folder, :func:`build_plan` lists the clashes,
+:meth:`ReconcilePlan.resolve` / :meth:`ReconcilePlan.apply_policy` take
+the user's decisions, :func:`apply_plan` writes and verifies the result.
 """
 
 from __future__ import annotations
 
 from epy_kepygit._core._text import diff_text
+from epy_kepygit._design._engine import build_plan, order_sides
+from epy_kepygit._design._errors import (
+    DifferentProjectError,
+    InputChangedError,
+    InvalidResolutionError,
+    KepyReconcileError,
+    NoSharedIdentityError,
+    NotEnoughVersionsError,
+    OutputExistsError,
+    StoreBusyError,
+    StoreCorruptError,
+    StoreTruncatedError,
+    UnresolvedClashError,
+    UnsafeStoreError,
+    UnsupportedStoreError,
+    VerificationError,
+)
+from epy_kepygit._design._integrity import check_store
+from epy_kepygit._design._plan import (
+    AutoTake,
+    Clash,
+    ReconcilePlan,
+    Resolution,
+    ResolutionPolicy,
+    SideInfo,
+)
+from epy_kepygit._design._project import declare_project, project_identity
 from epy_kepygit._design._store import KepyGit, Version
+from epy_kepygit._design._sync import (
+    ScanResult,
+    VersionGroup,
+    find_project_versions,
+    find_sync_conflicts,
+)
+from epy_kepygit._design._writer import (
+    ReconcileResult,
+    apply_plan,
+    verify_reconciled,
+)
 
-__all__ = ["KepyGit", "Version", "diff_text"]
+__all__ = [
+    "AutoTake",
+    "Clash",
+    "DifferentProjectError",
+    "InputChangedError",
+    "InvalidResolutionError",
+    "KepyGit",
+    "KepyReconcileError",
+    "NoSharedIdentityError",
+    "NotEnoughVersionsError",
+    "OutputExistsError",
+    "ReconcilePlan",
+    "ReconcileResult",
+    "Resolution",
+    "ResolutionPolicy",
+    "ScanResult",
+    "SideInfo",
+    "StoreBusyError",
+    "StoreCorruptError",
+    "StoreTruncatedError",
+    "UnresolvedClashError",
+    "UnsafeStoreError",
+    "UnsupportedStoreError",
+    "VerificationError",
+    "Version",
+    "VersionGroup",
+    "apply_plan",
+    "build_plan",
+    "check_store",
+    "declare_project",
+    "diff_text",
+    "find_project_versions",
+    "find_sync_conflicts",
+    "order_sides",
+    "project_identity",
+    "verify_reconciled",
+]

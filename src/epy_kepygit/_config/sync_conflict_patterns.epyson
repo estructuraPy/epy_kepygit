@@ -1,0 +1,14 @@
+{
+  "patterns_id": "sync_conflict_patterns",
+  "version": "1.0.0",
+  "description": "File-name hints of sync-client conflict copies. A hint only: a copy is accepted as a version of a project by the CONTENT of its store, never by its name.",
+  "audit_status": "n_a",
+  "patterns": [
+    {"client": "Dropbox", "regex": "(?i)conflicted copy", "source": "https://help.dropbox.com/organize/conflicted-copy", "verified": "the help page states that the editor's username, the words 'conflicted copy' and the save date are added to the file name; only the fixed words are matched because the exact layout is not given on the page"},
+    {"client": "Syncthing", "regex": "\\.sync-conflict-\\d{8}-\\d{6}", "source": "https://docs.syncthing.net/v1.0.0/users/faq", "verified": "the FAQ states the loser is renamed to .sync-conflict-<date>-<time>.<ext> (older releases add -<modifiedBy>, which the regex tolerates by not anchoring the tail)"}
+  ],
+  "unverified": [
+    {"client": "OneDrive", "observed": "<name>-<ComputerName>.<ext>", "reason": "only a third-party knowledge base was readable; the Microsoft page could not be fetched"},
+    {"client": "Google Drive", "observed": "<name> (1).<ext>", "reason": "no official page describes conflict copies of Drive for desktop"}
+  ]
+}
