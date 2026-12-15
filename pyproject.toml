@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "epy_kepygit"
-version = "0.1.0"
-description = "Mini-git versioning and line diffs over the kepy store."
+version = "0.2.0"
+description = "Mini-git versioning, line diffs and version reconciliation over the kepy store."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Proprietary"}

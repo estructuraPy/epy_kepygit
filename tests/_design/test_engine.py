@@ -269,3 +269,17 @@ def test_document_units_use_the_per_document_common_version(tmp_path):
 def test_side_labels():
     assert _engine.side_labels(2) == ["mine", "theirs"]
     assert _engine.side_labels(3) == ["side1", "side2", "side3"]
+
+
+def test_a_truncated_input_is_refused_before_any_comparison(
+    tmp_path, monkeypatch
+):
+    from epy_kepygit._design import _integrity
+    from epy_kepygit._design._errors import StoreTruncatedError
+
+    monkeypatch.setattr(_integrity.time, "sleep", lambda _s: None)
+    one, two = _diverge(tmp_path, {"a": 1}, {"a": 2}, {"a": 3})
+    data = two.read_bytes()
+    two.write_bytes(data[: len(data) // 2])
+    with pytest.raises(StoreTruncatedError):
+        _engine.build_plan([one, two])
