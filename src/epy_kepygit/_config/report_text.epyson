@@ -1,0 +1,24 @@
+{
+  "report_text_id": "report_text",
+  "version": "1.0.0",
+  "description": "Wording of the reconciliation report, per language.",
+  "audit_status": "n_a",
+  "languages": {
+    "es": {
+      "title": "Informe de reconciliación",
+      "identity": {"project_id": "identidad declarada del proyecto", "shared_history": "historial compartido", "user_confirmed": "confirmado por el usuario"},
+      "rules": {"one_side": "cambio de un solo lado", "identical": "mismo cambio en varios lados", "merged": "fusionado por ruta o por bloque"},
+      "kinds": {"modified_both": "modificado en ambos lados", "added_both": "añadido en ambos lados", "deleted_vs_modified": "eliminado en un lado y modificado en otro", "renamed": "renombrado", "binary": "valor binario"},
+      "resolutions": {"side": "se toma el lado {side}", "base": "se toma la base común", "both": "se conservan ambos", "manual": "valor manual", "open": "sin resolver"},
+      "labels": {"sides": "Lados", "automatic": "Tomado automáticamente", "clashes": "Conflictos", "unresolved": "Conflictos sin resolver", "audit": "Auditoría", "base": "Versión base", "no_base": "sin ancestro común", "identity": "Identidad"}
+    },
+    "en": {
+      "title": "Reconciliation report",
+      "identity": {"project_id": "declared project identity", "shared_history": "shared history", "user_confirmed": "confirmed by the user"},
+      "rules": {"one_side": "changed on one side only", "identical": "same change on several sides", "merged": "merged by path or by block"},
+      "kinds": {"modified_both": "modified on both sides", "added_both": "added on both sides", "deleted_vs_modified": "deleted on one side, modified on another", "renamed": "renamed", "binary": "binary value"},
+      "resolutions": {"side": "taken from side {side}", "base": "common base taken", "both": "both kept", "manual": "manual value", "open": "unresolved"},
+      "labels": {"sides": "Sides", "automatic": "Taken automatically", "clashes": "Clashes", "unresolved": "Unresolved clashes", "audit": "Audit", "base": "Base version", "no_base": "no common ancestor", "identity": "Identity"}
+    }
+  }
+}

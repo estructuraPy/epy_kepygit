@@ -30,5 +30,11 @@ def test_the_api_declares_the_store_and_the_reconciliation_names():
         "find_sync_conflicts",
         "ResolutionPolicy",
         "declare_project",
+        "RolePolicy",
+        "ProjectSettings",
+        "read_project_settings",
+        "read_audit",
+        "report_languages",
+        "ProjectSettingsError",
     } <= names
     assert names == set(epy_kepygit.__all__) - {"__version__"}

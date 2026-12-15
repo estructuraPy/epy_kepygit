@@ -253,14 +253,16 @@ def test_document_units_use_the_per_document_common_version(tmp_path):
         git.commit("born", "two")
     plan = _engine.build_plan([one, two])
     clashes = _units(plan)
-    assert set(clashes) == {"doc:both", "doc:born"}
-    assert clashes["doc:both"].kind == "modified_both"
-    assert clashes["doc:both"].base == "v1"
+    assert set(clashes) == {"doc:both#0:1", "doc:born"}
+    assert clashes["doc:both#0:1"].kind == "modified_both"
+    assert clashes["doc:both#0:1"].base == "v1"
+    assert clashes["doc:both#0:1"].blocks == [0, 1]
     assert clashes["doc:born"].kind == "added_both"
     assert (
         clashes["doc:born"].base is None and not clashes["doc:born"].has_base
     )
     assert _auto(plan) == {
+        "doc:both": ("merged", ["mine", "theirs"]),
         "doc:left": ("one_side", ["mine"]),
         "doc:right": ("one_side", ["theirs"]),
     }
@@ -283,3 +285,24 @@ def test_a_truncated_input_is_refused_before_any_comparison(
     two.write_bytes(data[: len(data) // 2])
     with pytest.raises(StoreTruncatedError):
         _engine.build_plan([one, two])
+
+
+def test_block_clashes_are_named_by_what_each_side_did_to_the_range(tmp_path):
+    root = tmp_path / "r.kepy"
+    with KepyGit(root) as git:
+        git.commit("d", "a\n\nb\n\nc")
+    one, two = tmp_path / "one.kepy", tmp_path / "two.kepy"
+    shutil.copyfile(root, one)
+    shutil.copyfile(root, two)
+    with KepyGit(one) as git:
+        git.commit("d", "a\n\nB\n\nc\n\nx")
+    with KepyGit(two) as git:
+        git.commit("d", "a\n\nc\n\ny")
+    plan = _engine.build_plan([one, two])
+    kinds = {c.unit: c.kind for c in plan.clashes}
+    assert kinds == {
+        "doc:d#1:2": "deleted_vs_modified",
+        "doc:d#3:3": "added_both",
+    }
+    assert plan.clash("doc:d#1:2").base == "b"
+    assert plan.clash("doc:d#3:3").values == {"mine": "x", "theirs": "y"}

@@ -10,6 +10,7 @@ __all__ = [
     "NoSharedIdentityError",
     "NotEnoughVersionsError",
     "OutputExistsError",
+    "ProjectSettingsError",
     "StoreBusyError",
     "StoreCorruptError",
     "StoreTruncatedError",
@@ -81,3 +82,7 @@ class OutputExistsError(KepyReconcileError):
 
 class VerificationError(KepyReconcileError):
     """The written file failed its verification."""
+
+
+class ProjectSettingsError(KepyReconcileError):
+    """A project's settings file is not usable as declared."""

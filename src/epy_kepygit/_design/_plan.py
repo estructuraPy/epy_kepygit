@@ -4,17 +4,21 @@ from __future__ import annotations
 
 import base64
 import json
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
+from epy_kepygit._core._plain import canonical
 from epy_kepygit._design._errors import (
     InvalidResolutionError,
     UnresolvedClashError,
 )
+from epy_kepygit._design._report import build_report
 
 __all__ = [
     "AutoTake",
     "Clash",
+    "Policy",
     "ReconcilePlan",
     "Resolution",
     "ResolutionPolicy",
@@ -71,6 +75,11 @@ class Clash:
     has_base: bool
     renamed_to: str | None = None
     resolution: Resolution | None = None
+    state_key: str | None = None
+    path: list[str] | None = None
+    record: dict[str, str | None] | None = None
+    doc_path: str | None = None
+    blocks: list[int] | None = None
 
 
 @dataclass
@@ -84,6 +93,8 @@ class ReconcilePlan:
     identity_basis: str
     clashes: list[Clash] = field(default_factory=list)
     auto: list[AutoTake] = field(default_factory=list)
+    record_id_fields: list[str] = field(default_factory=list)
+    merged_at: str = ""
 
     def labels(self) -> list[str]:
         """Return the side labels in plan order."""
@@ -147,9 +158,25 @@ class ReconcilePlan:
             raise InvalidResolutionError(
                 f"{item.unit}: 'manual' needs a value"
             )
+        if choice == "manual":
+            self._check_manual(item, manual)
         return Resolution(choice, None, manual, policy)
 
-    def apply_policy(self, policy: ResolutionPolicy) -> int:
+    @staticmethod
+    def _check_manual(item: Clash, manual: Any) -> None:
+        if item.path is not None:
+            try:
+                canonical(manual)
+            except TypeError as error:
+                raise InvalidResolutionError(
+                    f"{item.unit}: a path takes plain data only ({error})"
+                ) from error
+        elif item.doc_path is not None and not isinstance(manual, str):
+            raise InvalidResolutionError(
+                f"{item.unit}: a document block needs a text value"
+            )
+
+    def apply_policy(self, policy: Policy) -> int:
         """Resolve every still-open clash the policy matches.
 
         Resolutions already set are never overridden. Returns how many
@@ -173,6 +200,24 @@ class ReconcilePlan:
         open_units = [item.unit for item in self.unresolved()]
         if open_units:
             raise UnresolvedClashError(open_units)
+
+    def to_report(
+        self,
+        language: str,
+        *,
+        audit: Sequence[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Return a printable report as plain data, in ``es`` or ``en``.
+
+        It holds the sides with author and time, the automatic takes
+        counted by kind, every clash with its path, kind, summarised
+        values, who changed it and its resolution, and the ``audit``
+        records (see :func:`read_audit`) when given.
+
+        Raises:
+            ValueError: ``language`` is not a language of the report.
+        """
+        return build_report(self, language, audit)
 
     def to_json(self) -> str:
         """Serialize the plan; manual bytes travel as base64."""
@@ -204,6 +249,19 @@ class ReconcilePlan:
             clashes=clashes,
             **data,
         )
+
+
+class Policy(Protocol):
+    """Anything that can pick a resolution for a clash by a named rule."""
+
+    @property
+    def name(self) -> str:
+        """Return the label stored in the audit trail."""
+        ...  # pragma: no cover - a protocol stub is never run
+
+    def pick(self, item: Clash, labels: list[str]) -> str | None:
+        """Return the choice for ``item`` or ``None`` when no match."""
+        ...  # pragma: no cover - a protocol stub is never run
 
 
 @dataclass(frozen=True)

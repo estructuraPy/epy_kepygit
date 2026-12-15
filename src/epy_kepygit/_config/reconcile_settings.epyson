@@ -15,6 +15,9 @@
   "sibling_key_template": "{key}.reconciled-{side}",
   "sibling_doc_template": "{path}@{side}",
   "summary_chars": 120,
+  "record_class_fields": ["class", "type", "ifc_class", "IfcClass"],
+  "record_name_fields": ["name", "Name", "label"],
+  "block_unit_template": "doc:{path}#{start}:{end}",
   "binary_opcodes": ["SHORT_BINBYTES", "BINBYTES", "BINBYTES8", "BYTEARRAY8"],
   "framing_opcodes": ["PROTO", "FRAME", "MEMOIZE"],
   "code_opcodes": ["GLOBAL", "STACK_GLOBAL", "REDUCE", "BUILD", "INST", "OBJ", "NEWOBJ", "NEWOBJ_EX", "EXT1", "EXT2", "EXT4", "PERSID", "BINPERSID", "NEXT_BUFFER", "READONLY_BUFFER"]
