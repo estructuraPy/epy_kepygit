@@ -5,8 +5,8 @@ from __future__ import annotations
 import shutil
 
 import pytest
-from conftest import save_case
 
+from conftest import save_case
 from epy_kepygit import KepyGit
 from epy_kepygit._design import _integrity, _sync
 
@@ -51,7 +51,9 @@ def test_copies_are_linked_by_content_even_with_an_innocent_name(tmp_path):
 
 
 def test_a_conflict_named_copy_is_reported_as_hinted(tmp_path):
-    root, copy = _project(tmp_path, "plan (Ana's conflicted copy 2026-01-02).kepy")
+    root, copy = _project(
+        tmp_path, "plan (Ana's conflicted copy 2026-01-02).kepy"
+    )
     found = _sync.find_sync_conflicts(tmp_path).groups
     assert len(found) == 1 and found[0].hinted
     assert found[0].hints[copy] == "Dropbox"
@@ -59,10 +61,12 @@ def test_a_conflict_named_copy_is_reported_as_hinted(tmp_path):
 
 
 def test_a_declared_identity_groups_files_and_names_the_project(tmp_path):
-    save_case(tmp_path / "a.kepy", {"a": 1}, author="x", at=T[0],
-              project_id="P1")
-    save_case(tmp_path / "b.kepy", {"b": 1}, author="y", at=T[1],
-              project_id="P1")
+    save_case(
+        tmp_path / "a.kepy", {"a": 1}, author="x", at=T[0], project_id="P1"
+    )
+    save_case(
+        tmp_path / "b.kepy", {"b": 1}, author="y", at=T[1], project_id="P1"
+    )
     group = _sync.find_project_versions(tmp_path).groups[0]
     assert group.project_id == "P1"
 

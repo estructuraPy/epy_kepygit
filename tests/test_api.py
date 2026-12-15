@@ -10,7 +10,7 @@ import epy_kepygit
 from epy_kepygit import _api
 
 
-@pytest.mark.parametrize("name", ["KepyGit", "Version", "diff_text"])
+@pytest.mark.parametrize("name", _api.__all__)
 def test_each_public_name_is_the_api_object(name):
     assert getattr(epy_kepygit, name) is getattr(_api, name)
     assert name in epy_kepygit.__all__
@@ -21,5 +21,14 @@ def test_the_version_is_semver():
     assert "__version__" in epy_kepygit.__all__
 
 
-def test_the_api_declares_exactly_the_public_names():
-    assert sorted(_api.__all__) == ["KepyGit", "Version", "diff_text"]
+def test_the_api_declares_the_store_and_the_reconciliation_names():
+    names = set(_api.__all__)
+    assert {"KepyGit", "Version", "diff_text"} <= names
+    assert {
+        "build_plan",
+        "apply_plan",
+        "find_sync_conflicts",
+        "ResolutionPolicy",
+        "declare_project",
+    } <= names
+    assert names == set(epy_kepygit.__all__) - {"__version__"}

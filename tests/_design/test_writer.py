@@ -7,8 +7,8 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from conftest import read_case, save_case
 
+from conftest import read_case, save_case
 from epy_kepygit import KepyGit
 from epy_kepygit._design import _integrity, _writer
 from epy_kepygit._design._engine import build_plan
@@ -45,12 +45,18 @@ def test_one_side_changes_are_merged_with_two_parents(case_pair, tmp_path):
     result = _apply(plan, [one, two], out)
     assert (file_sha256(one), file_sha256(two)) == before
     assert read_case(out) == {
-        "wall": 10, "slab": 20, "logo": b"L", "extra_a": 1, "extra_b": 2,
+        "wall": 10,
+        "slab": 20,
+        "logo": b"L",
+        "extra_a": 1,
+        "extra_b": 2,
     }
     side = read_side(out, "result")
     merge = side.versions[result.version]
     assert merge.bump_type == "merge" and merge.author == "me"
-    assert len(merge.parents) == 2 and set(merge.parents) == set(result.parents)
+    assert len(merge.parents) == 2 and set(merge.parents) == set(
+        result.parents
+    )
     assert {side.versions[p].author for p in merge.parents} == {"bob", "carol"}
     assert result.taken_automatically == 5 and result.clashes_resolved == 0
     assert not list(tmp_path.glob(".*reconcile-tmp"))
@@ -60,15 +66,33 @@ def test_every_clash_kind_resolved_each_way_keeps_all_history(tmp_path):
     root = save_case(
         tmp_path / "r.kepy",
         {"mod": 1, "gone": 1, "bin": b"0", "man": 1, "bas": 1, "bo": 1},
-        author="alice", at=T[0],
+        author="alice",
+        at=T[0],
     )
     one, two = tmp_path / "o.kepy", tmp_path / "t.kepy"
     shutil.copyfile(root, one)
     shutil.copyfile(root, two)
-    save_case(one, {"mod": 2, "gone": 2, "bin": b"1", "man": 2, "bas": 2,
-                    "bo": 2, "new": 1}, author="bob", at=T[1])
-    save_case(two, {"mod": 3, "bin": b"2", "man": 3, "bas": 3, "bo": 3,
-                    "new": 2}, author="carol", at=T[2], delete=("gone",))
+    save_case(
+        one,
+        {
+            "mod": 2,
+            "gone": 2,
+            "bin": b"1",
+            "man": 2,
+            "bas": 2,
+            "bo": 2,
+            "new": 1,
+        },
+        author="bob",
+        at=T[1],
+    )
+    save_case(
+        two,
+        {"mod": 3, "bin": b"2", "man": 3, "bas": 3, "bo": 3, "new": 2},
+        author="carol",
+        at=T[2],
+        delete=("gone",),
+    )
     plan = build_plan([one, two])
     assert len(plan.unresolved()) == 7
     out = tmp_path / "out.kepy"
@@ -84,8 +108,14 @@ def test_every_clash_kind_resolved_each_way_keeps_all_history(tmp_path):
     plan.resolve("state:new", "both")
     _apply(plan, [one, two], out)
     assert read_case(out) == {
-        "mod": 2, "bin": b"2", "man": {"v": [1, 2]}, "bas": 1, "bo": 2,
-        "bo.reconciled-theirs": 3, "new": 1, "new.reconciled-theirs": 2,
+        "mod": 2,
+        "bin": b"2",
+        "man": {"v": [1, 2]},
+        "bas": 1,
+        "bo": 2,
+        "bo.reconciled-theirs": 3,
+        "new": 1,
+        "new.reconciled-theirs": 2,
     }
     side = read_side(out, "r")
     names = {rec.author for rec in side.versions.values()}
@@ -178,12 +208,13 @@ def test_non_numeric_version_names_are_made_unique(tmp_path):
     for path, who, when in ((one, "b", T[1]), (two, "c", T[2])):
         save_case(path, {"a": who}, author=who, at=when)
         conn = sqlite3.connect(path)
-        conn.execute("UPDATE _versions SET version='draft' "
-                     "WHERE version='0_0_2'")
-        conn.execute("UPDATE _version_entries SET version='draft' "
-                     "WHERE version='0_0_2'")
-        conn.execute("UPDATE _meta SET value='draft' "
-                     "WHERE key='head_version'")
+        conn.execute(
+            "UPDATE _versions SET version='draft' WHERE version='0_0_2'"
+        )
+        conn.execute(
+            "UPDATE _version_entries SET version='draft' WHERE version='0_0_2'"
+        )
+        conn.execute("UPDATE _meta SET value='draft' WHERE key='head_version'")
         conn.commit()
         conn.close()
     plan = build_plan([one, two])
@@ -217,9 +248,16 @@ def test_documents_are_merged_and_the_losing_text_is_rescued(tmp_path):
     out = tmp_path / "out.kepy"
     _apply(plan, [one, two], out)
     with KepyGit(out) as git:
-        assert git.content("both", git.versions("both")[-1].version) == "v2 two"
-        assert git.content("calm", git.versions("calm")[-1].version) == "v2 one"
-        assert git.content("keep", git.versions("keep")[-1].version) == "manual text"
+        assert (
+            git.content("both", git.versions("both")[-1].version) == "v2 two"
+        )
+        assert (
+            git.content("calm", git.versions("calm")[-1].version) == "v2 one"
+        )
+        assert (
+            git.content("keep", git.versions("keep")[-1].version)
+            == "manual text"
+        )
         assert "both@mine" not in git.paths()
         assert "calm@theirs" in git.paths()
         assert "keep@theirs" in git.paths()
@@ -307,7 +345,8 @@ def test_an_error_while_writing_rolls_back_and_cleans_up(
     one, two = case_pair
     plan = build_plan([one, two])
     monkeypatch.setattr(
-        _writer, "_insert_version",
+        _writer,
+        "_insert_version",
         lambda *a: (_ for _ in ()).throw(RuntimeError("disk")),
     )
     with pytest.raises(RuntimeError):
@@ -357,16 +396,30 @@ def _ab(tmp_path: Path):
     """Two users copy one project; each edits and they overlap."""
     base = save_case(
         tmp_path / "project.kepy",
-        {"model.wall": 1, "model.slab": 2, "drawing.a1": "v1",
-         "report.intro": "i"},
-        author="engineer", at=T[0], project_id="PRJ-1",
+        {
+            "model.wall": 1,
+            "model.slab": 2,
+            "drawing.a1": "v1",
+            "report.intro": "i",
+        },
+        author="engineer",
+        at=T[0],
+        project_id="PRJ-1",
     )
     local = tmp_path / "project (Architect's conflicted copy 2026-01-03).kepy"
     shutil.copyfile(base, local)
-    save_case(base, {"model.wall": 10, "report.intro": "i2"},
-              author="engineer", at=T[1])
-    save_case(local, {"model.wall": 11, "drawing.a1": "v2",
-                      "report.intro": "i3"}, author="architect", at=T[2])
+    save_case(
+        base,
+        {"model.wall": 10, "report.intro": "i2"},
+        author="engineer",
+        at=T[1],
+    )
+    save_case(
+        local,
+        {"model.wall": 11, "drawing.a1": "v2", "report.intro": "i3"},
+        author="architect",
+        at=T[2],
+    )
     return base, local
 
 
@@ -379,10 +432,18 @@ def test_the_cloud_clash_end_to_end(tmp_path):
     paths = list(groups[0].paths)
     plan = build_plan(paths)
     assert plan.project_id == "PRJ-1"
-    assert {c.unit for c in plan.clashes} == {"state:model.wall",
-                                              "state:report.intro"}
-    assert plan.apply_policy(ResolutionPolicy(
-        "engineer owns the model", None, "engineer", "state:model")) == 1
+    assert {c.unit for c in plan.clashes} == {
+        "state:model.wall",
+        "state:report.intro",
+    }
+    assert (
+        plan.apply_policy(
+            ResolutionPolicy(
+                "engineer owns the model", None, "engineer", "state:model"
+            )
+        )
+        == 1
+    )
     assert [c.unit for c in plan.unresolved()] == ["state:report.intro"]
     with pytest.raises(UnresolvedClashError):
         _apply(plan, paths, folder / "final.kepy")
@@ -392,10 +453,48 @@ def test_the_cloud_clash_end_to_end(tmp_path):
     assert {p: file_sha256(p) for p in paths} == hashes
     final = read_case(result.output)
     assert final["model.wall"] == 10 and final["drawing.a1"] == "v2"
-    assert {final["report.intro"], final["report.intro.reconciled-theirs"]} == {
-        "i2", "i3"}
+    assert {
+        final["report.intro"],
+        final["report.intro.reconciled-theirs"],
+    } == {"i2", "i3"}
     side = read_side(result.output, "f")
     merge = side.versions[side.head]
     assert len(merge.parents) == 2 and side.project_id == "PRJ-1"
     again = find_sync_conflicts(folder).groups[0]
     assert len(again.paths) == 3
+
+
+def test_three_sides_with_documents_and_a_value_two_sides_share(tmp_path):
+    root = tmp_path / "r.kepy"
+    save_case(root, {"v": 1}, author="alice", at=T[0])
+    with KepyGit(root) as git:
+        for doc in ("clash", "calm", "same"):
+            git.commit(doc, "v1")
+    paths = []
+    for n, text in enumerate(("one", "two", "one"), start=1):
+        path = tmp_path / f"u{n}.kepy"
+        shutil.copyfile(root, path)
+        save_case(path, {"v": text}, author=f"u{n}", at=T[n])
+        with KepyGit(path) as git:
+            git.commit("clash", text)
+            if n == 1:
+                git.commit("calm", "changed")
+        paths.append(path)
+    plan = build_plan(paths)
+    assert {c.unit for c in plan.clashes} == {"state:v", "doc:clash"}
+    assert {a.unit for a in plan.auto} == {"doc:calm"}
+    plan.resolve("state:v", "both")
+    plan.resolve("doc:clash", "manual", manual="joined")
+    out = tmp_path / "out.kepy"
+    _apply(plan, paths, out)
+    assert read_case(out) == {"v": "one", "v.reconciled-side2": "two"}
+    with KepyGit(out) as git:
+        assert (
+            git.content("calm", git.versions("calm")[-1].version) == "changed"
+        )
+        assert "calm@side2" not in git.paths()
+        assert (
+            git.content("clash", git.versions("clash")[-1].version) == "joined"
+        )
+        assert "clash@side2" in git.paths()
+        assert "clash@side3" not in git.paths()

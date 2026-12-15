@@ -6,8 +6,8 @@ import shutil
 from pathlib import Path
 
 import pytest
-from conftest import save_case
 
+from conftest import save_case
 from epy_kepygit import KepyGit
 from epy_kepygit._design import _engine
 from epy_kepygit._design._errors import (
@@ -79,7 +79,10 @@ def test_each_kind_of_clash_is_named_with_both_authors(tmp_path):
     assert mod.values == {"mine": "2", "theirs": "3"}
     assert mod.base == "1" and mod.has_base
     assert mod.changed_by["mine"] == {
-        "author": "bob", "at": T[1], "version": "0_0_2"}
+        "author": "bob",
+        "at": T[1],
+        "version": "0_0_2",
+    }
     assert mod.changed_by["theirs"]["author"] == "carol"
     assert clashes["state:gone"].values["theirs"] is None
     assert clashes["state:bin"].values["mine"].startswith("<binary")
@@ -108,7 +111,11 @@ def test_uncommitted_working_changes_are_reported_as_such(tmp_path):
 
 def test_an_unchanged_unit_that_both_deleted_needs_no_decision(tmp_path):
     one, two = _diverge(
-        tmp_path, {"a": 1, "b": 1}, {}, {}, l={"delete": ("a",)},
+        tmp_path,
+        {"a": 1, "b": 1},
+        {},
+        {},
+        l={"delete": ("a",)},
         r={"delete": ("a",)},
     )
     plan = _engine.build_plan([one, two])
@@ -117,10 +124,12 @@ def test_an_unchanged_unit_that_both_deleted_needs_no_decision(tmp_path):
 
 
 def test_without_a_common_ancestor_every_difference_is_a_clash(tmp_path):
-    one = save_case(tmp_path / "x.kepy", {"a": 1, "s": 9, "only1": 1},
-                    author="a", at=T[0])
-    two = save_case(tmp_path / "y.kepy", {"a": 2, "s": 9, "only2": 1},
-                    author="b", at=T[1])
+    one = save_case(
+        tmp_path / "x.kepy", {"a": 1, "s": 9, "only1": 1}, author="a", at=T[0]
+    )
+    two = save_case(
+        tmp_path / "y.kepy", {"a": 2, "s": 9, "only2": 1}, author="b", at=T[1]
+    )
     plan = _engine.build_plan([one, two], confirm_same_project=True)
     assert plan.base_version is None and plan.base_fingerprint is None
     assert plan.identity_basis == "user_confirmed"
@@ -142,19 +151,23 @@ def test_unlinked_files_are_refused_until_the_user_confirms(tmp_path):
 
 
 def test_files_of_different_projects_are_refused_even_if_confirmed(tmp_path):
-    one = save_case(tmp_path / "x.kepy", {"a": 1}, author="a", at=T[0],
-                    project_id="P1")
-    two = save_case(tmp_path / "y.kepy", {"a": 1}, author="a", at=T[0],
-                    project_id="P2")
+    one = save_case(
+        tmp_path / "x.kepy", {"a": 1}, author="a", at=T[0], project_id="P1"
+    )
+    two = save_case(
+        tmp_path / "y.kepy", {"a": 1}, author="a", at=T[0], project_id="P2"
+    )
     with pytest.raises(DifferentProjectError, match="P1, P2"):
         _engine.build_plan([one, two], confirm_same_project=True)
 
 
 def test_a_declared_identity_links_files_without_shared_history(tmp_path):
-    one = save_case(tmp_path / "x.kepy", {"a": 1}, author="a", at=T[0],
-                    project_id="P1")
-    two = save_case(tmp_path / "y.kepy", {"a": 2}, author="b", at=T[1],
-                    project_id="P1")
+    one = save_case(
+        tmp_path / "x.kepy", {"a": 1}, author="a", at=T[0], project_id="P1"
+    )
+    two = save_case(
+        tmp_path / "y.kepy", {"a": 2}, author="b", at=T[1], project_id="P1"
+    )
     plan = _engine.build_plan([one, two])
     assert (plan.identity_basis, plan.project_id) == ("project_id", "P1")
 
@@ -179,8 +192,9 @@ def test_fewer_than_two_distinct_files_are_refused(tmp_path):
 
 
 def test_three_files_are_planned_together_over_their_common_base(tmp_path):
-    root = save_case(tmp_path / "r.kepy", {"a": 1, "b": 1, "c": 1},
-                     author="alice", at=T[0])
+    root = save_case(
+        tmp_path / "r.kepy", {"a": 1, "b": 1, "c": 1}, author="alice", at=T[0]
+    )
     paths = []
     for name, edit, who, when in [
         ("u1", {"a": 2, "b": 2}, "bob", T[1]),
@@ -194,12 +208,17 @@ def test_three_files_are_planned_together_over_their_common_base(tmp_path):
     plan = _engine.build_plan(paths[::-1])
     assert plan.labels() == ["side1", "side2", "side3"]
     assert [s.file_name for s in plan.sides] == [
-        "u1.kepy", "u2.kepy", "u3.kepy"]
+        "u1.kepy",
+        "u2.kepy",
+        "u3.kepy",
+    ]
     clashes = _units(plan)
     assert set(clashes) == {"state:a", "state:b"}
     assert clashes["state:a"].values["side1"] == "2"
-    assert clashes["state:a"].digests["side2"] == clashes["state:a"].digests[
-        "side3"]
+    assert (
+        clashes["state:a"].digests["side2"]
+        == clashes["state:a"].digests["side3"]
+    )
     assert _auto(plan) == {"state:c": ("one_side", ["side2"])}
 
 
@@ -238,7 +257,9 @@ def test_document_units_use_the_per_document_common_version(tmp_path):
     assert clashes["doc:both"].kind == "modified_both"
     assert clashes["doc:both"].base == "v1"
     assert clashes["doc:born"].kind == "added_both"
-    assert clashes["doc:born"].base is None and not clashes["doc:born"].has_base
+    assert (
+        clashes["doc:born"].base is None and not clashes["doc:born"].has_base
+    )
     assert _auto(plan) == {
         "doc:left": ("one_side", ["mine"]),
         "doc:right": ("one_side", ["theirs"]),

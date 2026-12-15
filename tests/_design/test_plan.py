@@ -102,8 +102,9 @@ def test_applying_with_open_clashes_names_them(plan):
 
 
 def test_a_policy_by_path_prefix_resolves_only_what_it_matches(plan):
-    policy = ResolutionPolicy("engineer owns the model", "mine", None,
-                              "state:model")
+    policy = ResolutionPolicy(
+        "engineer owns the model", "mine", None, "state:model"
+    )
     assert plan.apply_policy(policy) == 1
     done = plan.clash("state:model.wall").resolution
     assert (done.side, done.policy) == ("mine", "engineer owns the model")
@@ -128,8 +129,9 @@ def test_an_author_policy_is_ambiguous_when_both_sides_share_it(plan):
 
 
 def test_a_policy_by_kind_and_the_named_latest_change(plan):
-    only = ResolutionPolicy("late", "latest_change", None, None,
-                            "deleted_vs_modified")
+    only = ResolutionPolicy(
+        "late", "latest_change", None, None, "deleted_vs_modified"
+    )
     assert plan.apply_policy(only) == 1
     assert plan.clash("doc:gone").resolution.side == "theirs"
     assert plan.apply_policy(ResolutionPolicy("late", "latest_change")) == 2
@@ -142,8 +144,12 @@ def test_latest_change_without_timestamps_decides_nothing(plan):
 
 
 def test_a_policy_that_does_not_fit_leaves_the_clash_open(plan):
-    assert plan.apply_policy(ResolutionPolicy("b", "both",
-                                              unit_kind="deleted_vs_modified")) == 0
+    assert (
+        plan.apply_policy(
+            ResolutionPolicy("b", "both", unit_kind="deleted_vs_modified")
+        )
+        == 0
+    )
     assert plan.clash("doc:gone").resolution is None
 
 

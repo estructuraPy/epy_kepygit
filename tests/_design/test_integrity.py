@@ -6,8 +6,8 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from conftest import save_case
 
+from conftest import save_case
 from epy_kepygit._design import _integrity
 from epy_kepygit._design._errors import (
     StoreBusyError,
