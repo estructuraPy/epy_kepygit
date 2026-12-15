@@ -372,10 +372,13 @@ def _write_docs(
 ) -> None:
     template = str(settings()["sibling_doc_template"])
     first = plan.labels()[0]
+    clashed = {c.unit for c in plan.clashes}
     with KepyGit(path) as git:
         for doc, text in final.items():
             if text is not None and text != _doc_text(sides[first], doc):
                 git.commit(doc, text)
+            if "doc:" + doc not in clashed:
+                continue
             for label in plan.labels()[1:]:
                 other = sides[label].docs.get(doc)
                 if not other or other[-1].text == text:

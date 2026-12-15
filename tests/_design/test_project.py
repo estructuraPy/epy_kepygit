@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from conftest import save_case
 
+from conftest import save_case
 from epy_kepygit import KepyGit
 from epy_kepygit._design._errors import DifferentProjectError
 from epy_kepygit._design._project import declare_project, project_identity

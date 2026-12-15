@@ -5,8 +5,8 @@ from __future__ import annotations
 import sqlite3
 
 import pytest
-from conftest import save_case
 
+from conftest import save_case
 from epy_kepygit import KepyGit
 from epy_kepygit._design import _reader
 from epy_kepygit._design._errors import (
@@ -114,3 +114,19 @@ def test_a_version_is_read_back_with_its_blobs(tmp_path):
     conn.close()
     with pytest.raises(UnsupportedStoreError, match="missing"):
         _reader.read_version_entries(side, "0_0_1")
+
+
+def test_versions_without_an_entries_table_still_read(tmp_path):
+    path = tmp_path / "v.kepy"
+    conn = sqlite3.connect(path)
+    conn.executescript(
+        "CREATE TABLE state (key TEXT PRIMARY KEY, value BLOB);"
+        "CREATE TABLE _versions (version TEXT, major INT, minor INT, "
+        "patch INT, seq INT, bump_type TEXT, message TEXT, author TEXT, "
+        "created_at TEXT, parent TEXT);"
+        "INSERT INTO _versions VALUES ('0_0_1',0,0,1,1,'fix','','a','t',NULL);"
+    )
+    conn.commit()
+    conn.close()
+    side = _reader.read_side(path, "v")
+    assert side.versions["0_0_1"].entries == {}
