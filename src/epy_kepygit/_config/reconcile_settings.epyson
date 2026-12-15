@@ -1,0 +1,21 @@
+{
+  "settings_id": "reconcile_settings",
+  "version": "1.0.0",
+  "description": "Physical facts of a kepy store and the knobs of version reconciliation.",
+  "audit_status": "n_a",
+  "store_suffixes": [".kepy"],
+  "sqlite_magic": "SQLite format 3",
+  "sidecar_suffixes": ["-wal", "-journal"],
+  "stable_check_seconds": 0.2,
+  "canonical_schema_version": "2",
+  "meta_keys": {"schema": "schema_version", "head": "head_version", "compressed": "compressed", "project_id": "project_id"},
+  "merge_bump_type": "merge",
+  "side_labels_pair": ["mine", "theirs"],
+  "side_label_template": "side{n}",
+  "sibling_key_template": "{key}.reconciled-{side}",
+  "sibling_doc_template": "{path}@{side}",
+  "summary_chars": 120,
+  "binary_opcodes": ["SHORT_BINBYTES", "BINBYTES", "BINBYTES8", "BYTEARRAY8"],
+  "framing_opcodes": ["PROTO", "FRAME", "MEMOIZE"],
+  "code_opcodes": ["GLOBAL", "STACK_GLOBAL", "REDUCE", "BUILD", "INST", "OBJ", "NEWOBJ", "NEWOBJ_EX", "EXT1", "EXT2", "EXT4", "PERSID", "BINPERSID", "NEXT_BUFFER", "READONLY_BUFFER"]
+}
