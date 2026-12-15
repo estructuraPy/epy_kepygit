@@ -56,6 +56,37 @@ you decide, and you end with ONE new `.kepy`.
 
    Kinds: `modified_both`, `added_both`, `deleted_vs_modified`, `renamed`,
    `binary`. The plan serializes with `plan.to_json()`.
+
+   **Inside a value.** When the engineer changes a beam section and the
+   draftsperson moves a wall, both edits live in ONE stored value. A
+   value that holds plain data only (dict, list, tuple, str, bytes, int,
+   float, bool, None) is read WITHOUT running anything (its pickle opcodes
+   are interpreted by this library; anything that needs code stays an
+   opaque, whole-value clash) and merged by PATH: one side changed ->
+   taken; the same leaf changed differently -> a clash on
+   `state:<key>/<dict key>/[<record id>]/<field>`; delete against modify
+   at any depth. Records of a list are matched by an id field the PROJECT
+   declares; a clash inside a record carries it:
+
+   ```python
+   from epy_kepygit import read_project_settings
+   cfg = read_project_settings("team.epyson")      # see "Project settings"
+   plan = build_plan(paths, project_settings=cfg)
+   clash = plan.clashes[0]
+   clash.unit      # state:model/walls/[3xYz]/thickness
+   clash.record    # {"id_field": "GlobalId", "id": "3xYz", "class": "IfcWall", "name": "W-12"}
+   ```
+
+   Two edits to different fields of one record merge by themselves. A list
+   without a declared id, a tuple, or a value that needs code clashes as a
+   whole. The merged value is re-encoded with the stdlib pickler from the
+   decoded plain data at the protocol of the input; every value nobody
+   merged keeps its exact original bytes.
+
+   **Documents** are merged block by block (diff3 over the blocks):
+   non-overlapping edits merge; overlapping edits clash on that block range
+   (`doc:<path>#<start>:<end>`) with every side's text and the base. A
+   document clashes whole only when the sides share no ancestor version.
 3. Decide. Per clash use `plan.resolve(unit, "mine" | "theirs" | "base" |
    "both" | "manual", manual=value)`. In bulk, state a policy by name:
 
@@ -64,6 +95,17 @@ you decide, and you end with ONE new `.kepy`.
    plan.apply_policy(ResolutionPolicy("engineer owns the model", None,
                                       author="engineer", path_prefix="state:model"))
    ```
+
+   Roles: a project declares who owns what and applies it by name, so
+   "each role wins on what it owns" is one policy (no role map is shipped):
+
+   ```python
+   from epy_kepygit import RolePolicy
+   plan.apply_policy(RolePolicy("each role wins on what it owns", cfg))
+   ```
+
+   Anything outside every role, owned by a role that did not change it, or
+   changed by two authors of the owning role stays a clash.
 
    Policies never override a decision you already took. A policy that does
    not fit a clash leaves it open; applying a plan with an open clash is
@@ -83,6 +125,35 @@ you decide, and you end with ONE new `.kepy`.
    maps renamed versions back to their origin), so "rescue everything" is
    still possible afterwards.
 
+Reporting. `plan.to_report("es" | "en", audit=read_audit(result))` returns
+plain data an app can print: sides with author and time, the automatic
+takes counted by kind, every clash with path, kind, summarised values, who
+changed it and its resolution, and the `_reconcile_log` audit (earlier
+reconciliations are carried into the result). `report_languages()` lists
+the languages. The plan stamps its time once (`plan.merged_at`), so applying
+the same resolved plan twice writes byte-identical files.
+
+### Project settings
+
+The project supplies one `.epyson` (the file stem equals its own `*_id`);
+nothing is a default:
+
+```json
+{
+  "team_settings_id": "team_settings",
+  "record_id_fields": ["GlobalId", "id", "key", "name"],
+  "roles": {
+    "architect": {"authors": ["Ana"], "path_prefixes": ["state:model/walls", "state:model/openings"], "record_classes": ["IfcWall", "IfcOpeningElement"]},
+    "structural engineer": {"authors": ["Eva"], "path_prefixes": ["state:model/sections"], "record_classes": ["IfcBeam"]}
+  }
+}
+```
+
+`record_id_fields` are tried in order; the first one every list in play
+carries uniquely identifies its records. `path_prefixes` match whole path
+segments (`state:model/walls` owns `state:model/walls/[W-1]/t` but not
+`state:model/wallsX`); a role may also own the records of given classes.
+
 Give a project a stable identity once, when it is created:
 `declare_project("project.kepy")`. Files created before identities existed
 are linked by shared history, or by your explicit confirmation.
@@ -92,9 +163,9 @@ are linked by shared history, or by your explicit confirmation.
 ```
 src/epy_kepygit/
 ├── _api.py              # the one public API module
-├── _config/             # store_format, reconcile_settings, sync_conflict_patterns
-├── _core/               # _loader, _text (blocks, sha, diff_text), _pickles
-├── _design/             # _store, _reader, _engine, _plan, _writer, _sync ...
+├── _config/             # store_format, reconcile_settings, report_text, sync_conflict_patterns
+├── _core/               # _loader, _text, _pickles, _plain (safe decoder), _blocks (diff3)
+├── _design/             # _store, _reader, _engine, _structured, _plan, _roles, _report, _writer ...
 └── epy_suite_connect/   # _adapters (get_suite_info, reconciliation door)
 ```
 
