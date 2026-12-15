@@ -9,9 +9,11 @@ from epy_kepygit import epy_suite_connect as door
 from epy_kepygit.epy_suite_connect._adapters import _reconcile
 
 NAMES = [
+    "ProjectSettings",
     "ReconcilePlan",
     "ReconcileResult",
     "ResolutionPolicy",
+    "RolePolicy",
     "ScanResult",
     "apply_plan",
     "build_plan",
@@ -19,6 +21,9 @@ NAMES = [
     "find_project_versions",
     "find_sync_conflicts",
     "project_identity",
+    "read_audit",
+    "read_project_settings",
+    "report_languages",
     "verify_reconciled",
 ]
 

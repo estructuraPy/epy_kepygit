@@ -1,9 +1,11 @@
 """Adapters to other ePy Suite libraries."""
 
 from epy_kepygit.epy_suite_connect._adapters import (
+    ProjectSettings,
     ReconcilePlan,
     ReconcileResult,
     ResolutionPolicy,
+    RolePolicy,
     ScanResult,
     apply_plan,
     build_plan,
@@ -12,13 +14,18 @@ from epy_kepygit.epy_suite_connect._adapters import (
     find_sync_conflicts,
     get_suite_info,
     project_identity,
+    read_audit,
+    read_project_settings,
+    report_languages,
     verify_reconciled,
 )
 
 __all__ = [
+    "ProjectSettings",
     "ReconcilePlan",
     "ReconcileResult",
     "ResolutionPolicy",
+    "RolePolicy",
     "ScanResult",
     "apply_plan",
     "build_plan",
@@ -27,5 +34,8 @@ __all__ = [
     "find_sync_conflicts",
     "get_suite_info",
     "project_identity",
+    "read_audit",
+    "read_project_settings",
+    "report_languages",
     "verify_reconciled",
 ]

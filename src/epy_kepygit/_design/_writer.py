@@ -14,14 +14,22 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+from epy_kepygit._core._blocks import (
+    Segment,
+    join_blocks,
+    merge_texts,
+    splice,
+)
 from epy_kepygit._core._pickles import decode
+from epy_kepygit._core._plain import MISSING, same
+from epy_kepygit._core._text import blocks
 from epy_kepygit._design._errors import (
     InputChangedError,
     InvalidResolutionError,
     OutputExistsError,
     VerificationError,
 )
-from epy_kepygit._design._integrity import file_sha256
+from epy_kepygit._design._integrity import file_sha256, open_readonly
 from epy_kepygit._design._plan import Clash, ReconcilePlan
 from epy_kepygit._design._reader import (
     Entry,
@@ -31,9 +39,17 @@ from epy_kepygit._design._reader import (
 )
 from epy_kepygit._design._settings import settings
 from epy_kepygit._design._store import KepyGit
+from epy_kepygit._design._structured import (
+    Leaf,
+    block_unit,
+    load_plain,
+    merge_value,
+)
 
 __all__ = ["ReconcileResult", "apply_plan", "verify_reconciled"]
 
+_MERGED = "merged"
+_DOC = "doc:"
 _TABLES = (
     "CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, "
     "value BLOB NOT NULL)",
@@ -218,8 +234,35 @@ def _import_history(
             (name, rec.name, side.sha256, side.label),
         )
         known[rec.fingerprint] = name
+    _import_log(conn, side, known)
     head = side.versions.get(side.head or "")
     return known[head.fingerprint] if head else None
+
+
+def _import_log(
+    conn: sqlite3.Connection, side: Side, known: dict[str, str]
+) -> None:
+    """Keep the audit records of earlier reconciliations of ``side``."""
+    src = open_readonly(side.path)
+    try:
+        has = src.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='_reconcile_log'"
+        ).fetchone()
+        rows = (
+            src.execute(
+                "SELECT version, record FROM _reconcile_log"
+            ).fetchall()
+            if has
+            else []
+        )
+    finally:
+        src.close()
+    for version, record in rows:
+        name = known[side.versions[version].fingerprint]
+        conn.execute(
+            "INSERT OR IGNORE INTO _reconcile_log VALUES (?, ?)",
+            (name, record),
+        )
 
 
 def _snapshot(
@@ -228,6 +271,7 @@ def _snapshot(
     parent: str | None,
     flag: bool,
     known: dict[str, str],
+    stamp: str,
 ) -> str | None:
     """Keep a side's unversioned working view as a version of its own."""
     head = side.versions.get(side.head or "")
@@ -248,7 +292,7 @@ def _snapshot(
         "working",
         f"working view of {side.label}",
         "(uncommitted working view)",
-        _now(),
+        stamp,
         [parent] if parent else [],
         entries,
     )
@@ -292,6 +336,60 @@ def _value(
     return pairs
 
 
+def _merged_pairs(
+    plan: ReconcilePlan,
+    sides: dict[str, Side],
+    base: dict[str, Entry],
+    key: str,
+) -> list[tuple[str, Entry | None]]:
+    """Merge one value by path, putting every resolution in place."""
+    template = str(settings()["sibling_key_template"])
+    base_plain = load_plain(base[key])
+    plains = {label: load_plain(sides[label].state[key]) for label in sides}
+    assert base_plain is not None  # noqa: S101 - the plan was built on it
+    values = {}
+    for label, plain in plains.items():
+        assert plain is not None  # noqa: S101 - the plan was built on it
+        values[label] = plain.value
+    clashes = {
+        tuple(c.path): c
+        for c in plan.clashes
+        if c.state_key == key and c.path is not None
+    }
+    extra: dict[str, Entry] = {}
+
+    def decide(leaf: Leaf) -> object:
+        res = clashes[leaf.path].resolution
+        assert res is not None  # noqa: S101 - checked by require_resolved
+        if res.choice == "side":
+            return leaf.values[res.side or ""]
+        if res.choice == "base":
+            return leaf.base
+        if res.choice == "manual":
+            return res.manual
+        present = [(k, v) for k, v in leaf.values.items() if v is not MISSING]
+        for label, value in present[1:]:
+            if not same(value, present[0][1]):
+                extra[template.format(key=key, side=label)] = sides[
+                    label
+                ].state[key]
+        return present[0][1]
+
+    merged = merge_value(
+        base_plain.value, values, plan.record_id_fields, decide
+    )
+    protocol = next(
+        p.protocol
+        for p in plains.values()
+        if p is not None and not same(p.value, base_plain.value)
+    )
+    packed = pickle.dumps(merged, protocol=protocol)
+    entry = Entry(packed, False, hashlib.sha256(packed).hexdigest())
+    pairs: list[tuple[str, Entry | None]] = [(key, entry)]
+    pairs.extend(extra.items())
+    return pairs
+
+
 def _resolve_state(
     plan: ReconcilePlan,
     sides: dict[str, Side],
@@ -306,6 +404,8 @@ def _resolve_state(
         unit = "state:" + key
         if unit in clashes:
             pairs = _value(clashes[unit], plan, sides, base, key)
+        elif unit in auto and auto[unit].rule == _MERGED:
+            pairs = _merged_pairs(plan, sides, base, key)
         elif unit in auto:
             pairs = [(key, sides[auto[unit].taken_from[0]].state.get(key))]
         else:
@@ -335,8 +435,6 @@ def _resolve_docs(
             assert res is not None  # noqa: S101
             if res.choice == "side":
                 final[path] = _doc_text(sides[res.side or ""], path)
-            elif res.choice == "base":
-                final[path] = _doc_base_text(plan, sides, path)
             elif res.choice == "manual":
                 if not isinstance(res.manual, str):
                     raise InvalidResolutionError(
@@ -345,11 +443,41 @@ def _resolve_docs(
                 final[path] = res.manual
             else:
                 final[path] = _doc_text(first, path)
+        elif unit in auto and auto[unit].rule == _MERGED:
+            final[path] = _merged_doc(plan, sides, path)
         elif unit in auto:
             final[path] = _doc_text(sides[auto[unit].taken_from[0]], path)
         else:
             final[path] = _doc_text(first, path)
     return final
+
+
+def _merged_doc(plan: ReconcilePlan, sides: dict[str, Side], path: str) -> str:
+    """Merge one document block by block, resolutions in place."""
+    base = _doc_base_text(plan, sides, path)
+    assert base is not None  # noqa: S101 - the plan was built on it
+    base_blocks = blocks(base)
+    by_unit = {c.unit: c for c in plan.clashes}
+    texts = {}
+    for label in sides:
+        text = _doc_text(sides[label], path)
+        assert text is not None  # noqa: S101 - the plan was built on it
+        texts[label] = text
+
+    def decide(segment: Segment) -> tuple[str, ...]:
+        clash = by_unit[block_unit(path, segment.start, segment.end)]
+        res = clash.resolution
+        assert res is not None  # noqa: S101 - checked by require_resolved
+        versions = segment.versions or {}
+        if res.choice == "side":
+            return tuple(versions[res.side or ""])
+        if res.choice == "base":
+            return tuple(base_blocks[segment.start : segment.end])
+        if res.choice == "manual":
+            return tuple(blocks(res.manual)) if res.manual else ()
+        return tuple(dict.fromkeys(b for v in versions.values() for b in v))
+
+    return join_blocks(splice(merge_texts(base, texts), decide))
 
 
 def _doc_base_text(
@@ -372,12 +500,16 @@ def _write_docs(
 ) -> None:
     template = str(settings()["sibling_doc_template"])
     first = plan.labels()[0]
-    clashed = {c.unit for c in plan.clashes}
+    clashed = {
+        c.doc_path or c.unit[len(_DOC) :]
+        for c in plan.clashes
+        if c.unit.startswith(_DOC)
+    }
     with KepyGit(path) as git:
         for doc, text in final.items():
             if text is not None and text != _doc_text(sides[first], doc):
                 git.commit(doc, text)
-            if "doc:" + doc not in clashed:
+            if doc not in clashed:
                 continue
             for label in plan.labels()[1:]:
                 other = sides[label].docs.get(doc)
@@ -423,6 +555,9 @@ def _log(
                 {
                     "unit": c.unit,
                     "kind": c.kind,
+                    "path": c.path,
+                    "record": c.record,
+                    "blocks": c.blocks,
                     "values": c.values,
                     "changed_by": c.changed_by,
                     "resolution": None
@@ -528,6 +663,7 @@ def _build(
     cfg = settings()
     keys = cfg["meta_keys"]
     first = sides[plan.labels()[0]]
+    stamp = plan.merged_at or _now()
     conn = sqlite3.connect(temp)
     try:
         for statement in _TABLES:
@@ -538,7 +674,7 @@ def _build(
         for label in plan.labels():
             side = sides[label]
             head = _import_history(conn, side, known)
-            heads[label] = _snapshot(conn, side, head, flag, known)
+            heads[label] = _snapshot(conn, side, head, flag, known, stamp)
         parents = list(dict.fromkeys(h for h in heads.values() if h))
         conn.execute("DELETE FROM state")
         entries: dict[str, str] = {}
@@ -555,7 +691,7 @@ def _build(
             str(cfg["merge_bump_type"]),
             "reconciliation of " + ", ".join(plan.labels()),
             reconciled_by,
-            _now(),
+            stamp,
             parents,
             entries,
         )

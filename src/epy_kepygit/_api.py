@@ -9,11 +9,18 @@ file: :func:`find_project_versions` / :func:`find_sync_conflicts` locate
 the versions in a folder, :func:`build_plan` lists the clashes,
 :meth:`ReconcilePlan.resolve` / :meth:`ReconcilePlan.apply_policy` take
 the user's decisions, :func:`apply_plan` writes and verifies the result.
+
+Inside a value that holds plain data only the paths that really clash
+are clashes (``state:<key>/<path>``), records of lists are matched by the
+id fields a project declares (:func:`read_project_settings`), documents
+merge block by block, :class:`RolePolicy` lets each declared role win on
+what it owns, and :meth:`ReconcilePlan.to_report` prints it all.
 """
 
 from __future__ import annotations
 
 from epy_kepygit._core._text import diff_text
+from epy_kepygit._design._audit import read_audit
 from epy_kepygit._design._engine import build_plan, order_sides
 from epy_kepygit._design._errors import (
     DifferentProjectError,
@@ -23,6 +30,7 @@ from epy_kepygit._design._errors import (
     NoSharedIdentityError,
     NotEnoughVersionsError,
     OutputExistsError,
+    ProjectSettingsError,
     StoreBusyError,
     StoreCorruptError,
     StoreTruncatedError,
@@ -35,12 +43,20 @@ from epy_kepygit._design._integrity import check_store
 from epy_kepygit._design._plan import (
     AutoTake,
     Clash,
+    Policy,
     ReconcilePlan,
     Resolution,
     ResolutionPolicy,
     SideInfo,
 )
 from epy_kepygit._design._project import declare_project, project_identity
+from epy_kepygit._design._report import report_languages
+from epy_kepygit._design._roles import (
+    ProjectSettings,
+    Role,
+    RolePolicy,
+    read_project_settings,
+)
 from epy_kepygit._design._store import KepyGit, Version
 from epy_kepygit._design._sync import (
     ScanResult,
@@ -65,10 +81,15 @@ __all__ = [
     "NoSharedIdentityError",
     "NotEnoughVersionsError",
     "OutputExistsError",
+    "Policy",
+    "ProjectSettings",
+    "ProjectSettingsError",
     "ReconcilePlan",
     "ReconcileResult",
     "Resolution",
     "ResolutionPolicy",
+    "Role",
+    "RolePolicy",
     "ScanResult",
     "SideInfo",
     "StoreBusyError",
@@ -89,5 +110,8 @@ __all__ = [
     "find_sync_conflicts",
     "order_sides",
     "project_identity",
+    "read_audit",
+    "read_project_settings",
+    "report_languages",
     "verify_reconciled",
 ]

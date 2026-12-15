@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping, Sequence
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
+from epy_kepygit._core._blocks import join_blocks, merge_texts
 from epy_kepygit._core._pickles import classify, decode, summarize
+from epy_kepygit._core._plain import MISSING, digest_of, same, summary_of
+from epy_kepygit._core._text import blocks, sha
 from epy_kepygit._design._errors import (
     DifferentProjectError,
     NoSharedIdentityError,
@@ -23,10 +27,19 @@ from epy_kepygit._design._reader import (
     DocVersion,
     Entry,
     Side,
+    VersionRec,
     read_side,
     read_version_entries,
 )
+from epy_kepygit._design._roles import ProjectSettings
 from epy_kepygit._design._settings import settings
+from epy_kepygit._design._structured import (
+    Leaf,
+    block_unit,
+    load_plain,
+    merge_value,
+    path_unit,
+)
 
 __all__ = ["build_plan", "order_sides", "side_labels"]
 
@@ -208,6 +221,10 @@ def _state_units(
             if rule != "unchanged":
                 plan.auto.append(AutoTake(unit, rule, taken))
             continue
+        if _structured_state(
+            sides, key, base_entries.get(key), base_rec, plan
+        ):
+            continue
         renamed = None
         kind = _kind(digests, kinds, b_digest, has_base)
         if kind == "deleted_vs_modified" and b_digest is not None:
@@ -233,6 +250,62 @@ def _state_units(
                 renamed,
             )
         )
+
+
+def _structured_state(
+    sides: list[Side],
+    key: str,
+    base_entry: Entry | None,
+    base_rec: VersionRec | None,
+    plan: ReconcilePlan,
+) -> bool:
+    """Merge inside one value by path; ``False`` leaves it a whole clash."""
+    held = [side.state.get(key) for side in sides]
+    base_plain = None if base_entry is None else load_plain(base_entry)
+    plains = [None if e is None else load_plain(e) for e in held]
+    if base_plain is None or base_rec is None or None in plains:
+        return False
+    by_label = {
+        s.label: p.value for s, p in zip(sides, plains, strict=True) if p
+    }
+    found: list[Leaf] = []
+
+    def collect(leaf: Leaf) -> object:
+        found.append(leaf)
+        return MISSING
+
+    merge_value(base_plain.value, by_label, plan.record_id_fields, collect)
+    if any(not leaf.path for leaf in found):
+        return False
+    changed = [
+        label
+        for label, value in by_label.items()
+        if not same(value, base_plain.value)
+    ]
+    plan.auto.append(AutoTake("state:" + key, "merged", changed))
+    chars = int(settings()["summary_chars"])
+    for leaf in found:
+        moved = [k for k, v in leaf.values.items() if not same(v, leaf.base)]
+        plan.clashes.append(
+            Clash(
+                path_unit(key, leaf.path),
+                leaf.kind,
+                {k: summary_of(v, chars) for k, v in leaf.values.items()},
+                {k: digest_of(v) for k, v in leaf.values.items()},
+                summary_of(leaf.base, chars),
+                digest_of(leaf.base),
+                {
+                    s.label: _blame(s, key, base_rec.fingerprint)
+                    for s in sides
+                    if s.label in moved
+                },
+                True,
+                state_key=key,
+                path=list(leaf.path),
+                record=leaf.record,
+            )
+        )
+    return True
 
 
 def _rename_target(
@@ -280,6 +353,13 @@ def _doc_units(sides: list[Side], plan: ReconcilePlan) -> None:
             if rule != "unchanged":
                 plan.auto.append(AutoTake(unit, rule, taken))
             continue
+        if (
+            has_base
+            and base is not None
+            and all(path in s.docs for s in sides)
+        ):
+            _block_units(sides, path, base, plan)
+            continue
         kinds = {label: "data" for label in digests}
         changed_by = {
             s.label: {
@@ -304,11 +384,64 @@ def _doc_units(sides: list[Side], plan: ReconcilePlan) -> None:
         )
 
 
+def _block_units(
+    sides: list[Side], path: str, base: DocVersion, plan: ReconcilePlan
+) -> None:
+    """Merge one document block by block; overlaps become clashes."""
+    latest = {s.label: s.docs[path][-1] for s in sides}
+    segments = merge_texts(base.text, {k: v.text for k, v in latest.items()})
+    plan.auto.append(
+        AutoTake(
+            "doc:" + path,
+            "merged",
+            [k for k, v in latest.items() if v.sha256 != base.sha256],
+        )
+    )
+    base_blocks = blocks(base.text)
+    for seg in segments:
+        if not seg.versions:
+            continue
+        texts: dict[str, str | None] = {
+            k: join_blocks(v) for k, v in seg.versions.items()
+        }
+        old = base_blocks[seg.start : seg.end]
+        old_text = join_blocks(old)
+        if not old:
+            kind = "added_both"
+        elif any(not v for v in seg.versions.values()):
+            kind = "deleted_vs_modified"
+        else:
+            kind = "modified_both"
+        plan.clashes.append(
+            Clash(
+                block_unit(path, seg.start, seg.end),
+                kind,
+                texts,
+                {k: sha(t or "") for k, t in texts.items()},
+                old_text,
+                sha(old_text),
+                {
+                    k: {
+                        "author": None,
+                        "at": latest[k].created_at,
+                        "version": str(latest[k].version),
+                    }
+                    for k, t in texts.items()
+                    if t != old_text
+                },
+                True,
+                doc_path=path,
+                blocks=[seg.start, seg.end],
+            )
+        )
+
+
 def build_plan(
     paths: Sequence[str | Path],
     *,
     mine: str | Path | None = None,
     confirm_same_project: bool = False,
+    project_settings: ProjectSettings | None = None,
 ) -> ReconcilePlan:
     """Compare N versions of one project and list what clashes.
 
@@ -323,6 +456,12 @@ def build_plan(
         DifferentProjectError: The files record different identities.
         NoSharedIdentityError: Nothing links the files and the caller
             did not confirm they are one project.
+
+    Values that hold plain data are merged INSIDE: only the paths both
+    sides changed differently clash, and lists of records are matched by
+    the id fields ``project_settings`` declares (without them such a
+    list clashes as a whole). Documents are merged block by block when a
+    common ancestor exists.
     """
     unique = {Path(p).resolve(): Path(p) for p in paths}
     if len(unique) < 2:
@@ -343,6 +482,10 @@ def build_plan(
         base_fingerprint=base_rec.fingerprint if base_rec else None,
         project_id=project_id,
         identity_basis=basis,
+        record_id_fields=list(
+            project_settings.record_id_fields if project_settings else []
+        ),
+        merged_at=datetime.now(timezone.utc).isoformat(),  # noqa: UP017
     )
     _state_units(sides, base_name, plan)
     _doc_units(sides, plan)
