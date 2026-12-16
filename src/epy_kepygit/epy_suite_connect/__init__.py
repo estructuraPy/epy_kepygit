@@ -1,5 +1,6 @@
 """Adapters to other ePy Suite libraries."""
 
+from epy_kepygit._design._store import KepyGit
 from epy_kepygit.epy_suite_connect._adapters import (
     Clash,
     DifferentProjectError,
@@ -42,6 +43,7 @@ __all__ = [
     "DifferentProjectError",
     "InputChangedError",
     "InvalidResolutionError",
+    "KepyGit",
     "KepyReconcileError",
     "NoSharedIdentityError",
     "NotEnoughVersionsError",
