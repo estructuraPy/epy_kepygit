@@ -26,6 +26,7 @@ from epy_kepygit._core._text import blocks
 from epy_kepygit._design._errors import (
     InputChangedError,
     InvalidResolutionError,
+    KepyReconcileError,
     OutputExistsError,
     VerificationError,
 )
@@ -738,7 +739,7 @@ def verify_reconciled(
     """
     try:
         side = read_side(path, "result")
-    except Exception as error:  # noqa: BLE001 - reported by name below
+    except (KepyReconcileError, OSError, sqlite3.Error) as error:
         raise VerificationError(f"result does not reopen: {error}") from error
     merge = side.versions.get(side.head or "")
     if merge is None or merge.bump_type != settings()["merge_bump_type"]:
