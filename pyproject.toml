@@ -8,7 +8,7 @@ version = "0.3.0"
 description = "Mini-git versioning, line diffs and version reconciliation over the kepy store."
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "Proprietary"}
+license = {text = "MIT"}
 authors = [{name = "Ing. Angel Navarro-Mora M.Sc."}]
 dependencies = []
 
