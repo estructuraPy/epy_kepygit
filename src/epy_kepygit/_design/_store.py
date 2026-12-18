@@ -14,7 +14,9 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
+from epy_kepygit._core._emit import dumps_compact, is_legacy_layout
 from epy_kepygit._core._text import (
     block_separator,
     blocks,
@@ -60,12 +62,25 @@ class Version:
 class KepyGit:
     """Version documents in a kepy SQLite store."""
 
-    def __init__(self, db_path: str | Path) -> None:
-        """Open or create the store at ``db_path``."""
-        self._path = Path(db_path)
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self._path)
-        self._conn.executescript(_SCHEMA)
+    def __init__(self, db_path: str | Path | sqlite3.Connection) -> None:
+        """Open or create the store at ``db_path``, or join a connection.
+
+        Given an open ``sqlite3.Connection`` the store joins the caller's
+        transaction: it creates its tables if needed, writes through that
+        connection and never commits or closes it, so a version and the
+        state it describes become durable together, in the caller's one
+        commit (and vanish together on a rollback).
+        """
+        self._owned = not isinstance(db_path, sqlite3.Connection)
+        if isinstance(db_path, sqlite3.Connection):
+            self._conn = db_path
+        else:
+            self._path = Path(db_path)
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            self._conn = sqlite3.connect(self._path)
+        for statement in _SCHEMA.split(";"):
+            if statement.strip():
+                self._conn.execute(statement)
         columns = {
             str(row[1])
             for row in self._conn.execute("PRAGMA table_info(kepy_versions)")
@@ -82,8 +97,14 @@ class KepyGit:
             )
 
     def close(self) -> None:
-        """Close the store."""
-        self._conn.close()
+        """Close the store (a joined connection stays open)."""
+        if self._owned:
+            self._conn.close()
+
+    def _durable(self) -> None:
+        """Commit when the store owns its connection; else leave it."""
+        if self._owned:
+            self._conn.commit()
 
     def __enter__(self) -> KepyGit:  # noqa: PYI034
         return self
@@ -155,9 +176,30 @@ class KepyGit:
                 author,
             ),
         )
-        self._conn.commit()
+        self._durable()
         changed = len(set(manifest) - set(parent))
         return Version(version, sha(text), created, changed, author)
+
+    def commit_value(
+        self, path: str, value: Any, *, author: str = ""
+    ) -> Version:
+        """Record a plain ``value`` as the canonical text of ``path``.
+
+        The text is the compact-leaf layout, except for a document whose
+        latest version is still in the earlier two-space layout: that one
+        keeps it, so the new version differs from the last only where the
+        value changed.
+        """
+        latest = self._latest(path)
+        legacy = latest is not None and is_legacy_layout(
+            self._text(latest[1])
+        )
+        text = (
+            json.dumps(value, default=str, sort_keys=True, indent=2)
+            if legacy
+            else dumps_compact(value)
+        )
+        return self.commit(path, text, author=author)
 
     def paths(self) -> list[str]:
         """Return every document that carries versions."""
