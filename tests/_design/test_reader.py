@@ -54,8 +54,8 @@ def test_a_version_identity_ignores_its_name_but_not_its_content(tmp_path):
 def test_a_document_store_is_read_with_its_chain(tmp_path):
     path = tmp_path / "d.kepy"
     with KepyGit(path) as git:
-        git.commit("doc", "A\n\nB")
-        git.commit("doc", "A\n\nC")
+        git.commit("doc", "A\n\nB", author="Tester")
+        git.commit("doc", "A\n\nC", author="Tester")
     side = _reader.read_side(path, "d")
     assert [v.text for v in side.docs["doc"]] == ["A\n\nB", "A\n\nC"]
     assert side.versions == {}
@@ -66,7 +66,7 @@ def test_a_document_store_is_read_with_its_chain(tmp_path):
 def test_a_document_with_a_missing_block_is_refused(tmp_path):
     path = tmp_path / "d.kepy"
     with KepyGit(path) as git:
-        git.commit("doc", "A\n\nB")
+        git.commit("doc", "A\n\nB", author="Tester")
     conn = sqlite3.connect(path)
     conn.execute("DELETE FROM kepy_blobs")
     conn.commit()

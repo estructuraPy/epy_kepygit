@@ -39,7 +39,7 @@ from epy_kepygit._design._reader import (
     read_version_entries,
 )
 from epy_kepygit._design._settings import settings
-from epy_kepygit._design._store import KepyGit
+from epy_kepygit._design._store import KepyGit, require_author
 from epy_kepygit._design._structured import (
     Leaf,
     block_unit,
@@ -498,6 +498,7 @@ def _write_docs(
     plan: ReconcilePlan,
     sides: dict[str, Side],
     final: dict[str, str | None],
+    author: str,
 ) -> None:
     template = str(settings()["sibling_doc_template"])
     first = plan.labels()[0]
@@ -509,7 +510,7 @@ def _write_docs(
     with KepyGit(path) as git:
         for doc, text in final.items():
             if text is not None and text != _doc_text(sides[first], doc):
-                git.commit(doc, text)
+                git.commit(doc, text, author=author)
             if doc not in clashed:
                 continue
             for label in plan.labels()[1:]:
@@ -522,7 +523,7 @@ def _write_docs(
                     git.commit(
                         template.format(path=doc, side=label),
                         item.text,
-                        author=item.author,
+                        author=item.author or author,
                     )
 
 
@@ -616,12 +617,14 @@ def apply_plan(
 
     Raises:
         UnresolvedClashError: Some clash has no resolution.
+        ValueError: ``reconciled_by`` is blank.
         InputChangedError: An input differs from what was planned.
         OutputExistsError: ``output`` exists (unless ``overwrite``) or
             is one of the inputs.
         VerificationError: The written store failed its checks.
     """
     plan.require_resolved()
+    reconciled_by = require_author(reconciled_by)
     target = Path(output)
     inputs = {Path(p).resolve() for p in paths}
     if target.resolve() in inputs or (target.exists() and not overwrite):
@@ -722,7 +725,7 @@ def _build(
     finally:
         conn.close()
     if docs:
-        _write_docs(temp, plan, sides, docs)
+        _write_docs(temp, plan, sides, docs, reconciled_by)
     return name, tuple(parents)
 
 
