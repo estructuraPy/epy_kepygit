@@ -57,6 +57,7 @@ from epy_kepygit._design._roles import (
     RolePolicy,
     read_project_settings,
 )
+from epy_kepygit._design._settings import field_declarations_key
 from epy_kepygit._design._store import KepyGit, Version
 from epy_kepygit._design._sync import (
     ScanResult,
@@ -109,6 +110,7 @@ __all__ = [
     "find_project_versions",
     "find_sync_conflicts",
     "order_sides",
+    "field_declarations_key",
     "project_identity",
     "read_audit",
     "read_project_settings",
