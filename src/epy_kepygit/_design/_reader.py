@@ -70,6 +70,7 @@ class DocVersion:
     created_at: str
     fingerprint: str
     text: str
+    author: str = ""
 
 
 @dataclass
@@ -177,11 +178,16 @@ def _docs(conn: sqlite3.Connection) -> dict[str, list[DocVersion]]:
         return {}
     result: dict[str, list[DocVersion]] = {}
     chains: dict[str, str] = {}
+    has_author = any(
+        row[1] == "author"
+        for row in conn.execute("PRAGMA table_info(kepy_versions)")
+    )
+    who = "author" if has_author else "'' AS author"
     rows = conn.execute(
-        "SELECT path, version, manifest, sha256, created_at "
+        f"SELECT path, version, manifest, sha256, created_at, {who} "
         "FROM kepy_versions ORDER BY path, version"
     ).fetchall()
-    for path, version, manifest, digest, created in rows:
+    for path, version, manifest, digest, created, author in rows:
         parts = []
         for block in json.loads(manifest):
             row = conn.execute(
@@ -201,6 +207,7 @@ def _docs(conn: sqlite3.Connection) -> dict[str, list[DocVersion]]:
                 created,
                 chain,
                 block_separator().join(parts),
+                str(author),
             )
         )
     return result

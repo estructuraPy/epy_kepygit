@@ -6,7 +6,7 @@ import hashlib
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from epy_kepygit._core._blocks import join_blocks, merge_texts
 from epy_kepygit._core._pickles import classify, decode, summarize
@@ -284,7 +284,9 @@ def _structured_state(
     ]
     plan.auto.append(AutoTake("state:" + key, "merged", changed))
     chars = int(settings()["summary_chars"])
+    declared = _declarations(sides)
     for leaf in found:
+        field = declared.get(leaf.path[-1], {})
         moved = [k for k, v in leaf.values.items() if not same(v, leaf.base)]
         plan.clashes.append(
             Clash(
@@ -303,9 +305,43 @@ def _structured_state(
                 state_key=key,
                 path=list(leaf.path),
                 record=leaf.record,
+                field_unit=_text_of(field.get("unit")),
+                field_decimals=_count_of(field.get("decimals")),
+                field_label=_text_of(field.get("label")),
             )
         )
     return True
+
+
+def _declarations(sides: list[Side]) -> dict[str, dict[str, Any]]:
+    """Return the field declarations the project keeps in its own state.
+
+    They live in the plain-data state entry named by
+    ``field_declarations_key`` as ``{field: {"unit", "decimals",
+    "label"}}``; the first side that carries one answers. A project
+    without declarations yields nothing: no unit or precision is guessed.
+    """
+    key = str(settings()["field_declarations_key"])
+    for side in sides:
+        entry = side.state.get(key)
+        plain = None if entry is None else load_plain(entry)
+        if plain is not None and isinstance(plain.value, dict):
+            return {
+                str(name): dict(item)
+                for name, item in plain.value.items()
+                if isinstance(item, dict)
+            }
+    return {}
+
+
+def _text_of(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
+def _count_of(value: object) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        return value
+    return None
 
 
 def _rename_target(
@@ -363,7 +399,7 @@ def _doc_units(sides: list[Side], plan: ReconcilePlan) -> None:
         kinds = {label: "data" for label in digests}
         changed_by = {
             s.label: {
-                "author": None,
+                "author": s.docs[path][-1].author or None,
                 "at": s.docs[path][-1].created_at,
                 "version": str(s.docs[path][-1].version),
             }
@@ -382,6 +418,20 @@ def _doc_units(sides: list[Side], plan: ReconcilePlan) -> None:
                 has_base,
             )
         )
+
+
+def _heading(items: list[str], start: int) -> str | None:
+    """Return the heading of the section that holds block ``start``.
+
+    The nearest heading block at or before ``start`` (a block opening with
+    the marker declared in ``reconcile_settings``), stripped of the marker;
+    ``None`` when the text has no heading above the block.
+    """
+    marker = str(settings()["heading_marker"])
+    for block in reversed(items[: start + 1]):
+        if block.startswith(marker):
+            return block.splitlines()[0].lstrip(marker).strip()
+    return None
 
 
 def _block_units(
@@ -422,7 +472,7 @@ def _block_units(
                 sha(old_text),
                 {
                     k: {
-                        "author": None,
+                        "author": latest[k].author or None,
                         "at": latest[k].created_at,
                         "version": str(latest[k].version),
                     }
@@ -432,6 +482,7 @@ def _block_units(
                 True,
                 doc_path=path,
                 blocks=[seg.start, seg.end],
+                heading=_heading(base_blocks, seg.start),
             )
         )
 
