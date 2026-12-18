@@ -19,6 +19,7 @@ what it owns, and :meth:`ReconcilePlan.to_report` prints it all.
 
 from __future__ import annotations
 
+from epy_kepygit._core._emit import dumps_compact
 from epy_kepygit._core._text import diff_text
 from epy_kepygit._design._audit import read_audit
 from epy_kepygit._design._engine import build_plan, order_sides
@@ -110,6 +111,7 @@ __all__ = [
     "find_project_versions",
     "find_sync_conflicts",
     "order_sides",
+    "dumps_compact",
     "field_declarations_key",
     "project_identity",
     "read_audit",

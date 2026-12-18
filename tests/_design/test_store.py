@@ -190,3 +190,58 @@ def test_a_store_without_the_author_column_is_upgraded(
     connection.close()
     with KepyGit(path) as git:
         assert git.commit("doc", "A", author="Ana").author == "Ana"
+
+
+def test_a_joined_connection_shares_the_callers_transaction(
+    tmp_path: Path,
+) -> None:
+    connection = sqlite3.connect(tmp_path / "shared.kepy")
+    try:
+        connection.execute("CREATE TABLE state (key TEXT, value BLOB)")
+        connection.execute("INSERT INTO state VALUES ('k', x'01')")
+        with KepyGit(connection) as git:
+            git.commit("doc", "A\n\nB", author="Ana")
+        assert connection.in_transaction
+        connection.rollback()
+        with KepyGit(connection) as git:
+            assert git.versions("doc") == []
+            git.commit("doc", "A\n\nB", author="Ana")
+        connection.execute("INSERT INTO state VALUES ('k2', x'02')")
+        connection.commit()
+    finally:
+        connection.close()
+    with KepyGit(tmp_path / "shared.kepy") as git:
+        assert [v.author for v in git.versions("doc")] == ["Ana"]
+    check = sqlite3.connect(tmp_path / "shared.kepy")
+    try:
+        keys = [r[0] for r in check.execute("SELECT key FROM state")]
+        assert keys == ["k2"]
+    finally:
+        check.close()
+
+
+def test_commit_value_is_compact_and_keeps_an_earlier_layout(
+    tmp_path: Path,
+) -> None:
+    import json
+
+    value = {"a": {"b": 1, "c": 2}, "z": [1, 2]}
+    with KepyGit(tmp_path / "new.kepy") as git:
+        git.commit_value("doc", value)
+        assert git.content("doc", 1) == (
+            '{\n  "a": {"b": 1, "c": 2},\n  "z": [1, 2]\n}'
+        )
+        git.commit_value("doc", {**value, "z": [1, 3]})
+        delta = git.version_diff("doc", 2)
+        assert delta.count("\n-") <= 2 and delta.count("\n+") <= 2
+    with KepyGit(tmp_path / "old.kepy") as git:
+        old = json.dumps(value, sort_keys=True, indent=2)
+        git.commit("doc", old)
+        git.commit_value("doc", {**value, "z": [1, 3]})
+        text = git.content("doc", 2)
+        assert text == json.dumps(
+            {**value, "z": [1, 3]}, sort_keys=True, indent=2
+        )
+        assert json.loads(text) == {**value, "z": [1, 3]}
+        delta = git.version_diff("doc", 2)
+        assert delta.count("\n-") <= 3 and delta.count("\n+") <= 3
