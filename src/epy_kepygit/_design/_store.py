@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS kepy_versions (
     sha256 TEXT NOT NULL,
     created_at TEXT NOT NULL,
     diff TEXT NOT NULL DEFAULT '',
+    author TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (path, version)
 );
 """
@@ -53,6 +54,7 @@ class Version:
     sha256: str
     created_at: str
     changed: int
+    author: str = ""
 
 
 class KepyGit:
@@ -72,6 +74,11 @@ class KepyGit:
             self._conn.execute(
                 "ALTER TABLE kepy_versions "
                 "ADD COLUMN diff TEXT NOT NULL DEFAULT ''"
+            )
+        if "author" not in columns:
+            self._conn.execute(
+                "ALTER TABLE kepy_versions "
+                "ADD COLUMN author TEXT NOT NULL DEFAULT ''"
             )
 
     def close(self) -> None:
@@ -105,18 +112,24 @@ class KepyGit:
             parts.append(row[0])
         return block_separator().join(parts)
 
-    def commit(self, path: str, text: str) -> Version:
-        """Record ``text`` as a new version of ``path`` when it changed."""
+    def commit(
+        self, path: str, text: str, *, author: str = ""
+    ) -> Version:
+        """Record ``text`` as a new version of ``path`` when it changed.
+
+        ``author`` names who made the revision; it is stored beside the
+        time. An empty author means it was not recorded.
+        """
         latest = self._latest(path)
         manifest = [sha(block) for block in blocks(text)]
         if latest is not None and latest[1] == manifest:
             version, _ = latest
             row = self._conn.execute(
-                "SELECT sha256, created_at FROM kepy_versions "
+                "SELECT sha256, created_at, author FROM kepy_versions "
                 "WHERE path = ? AND version = ?",
                 (path, version),
             ).fetchone()
-            return Version(version, row[0], row[1], 0)
+            return Version(version, row[0], row[1], 0, str(row[2]))
         parent = latest[1] if latest is not None else []
         version = (latest[0] if latest is not None else 0) + 1
         for block, digest in zip(blocks(text), manifest, strict=True):
@@ -130,8 +143,8 @@ class KepyGit:
         delta = diff_text(parent_text, text, name=path)
         self._conn.execute(
             "INSERT INTO kepy_versions"
-            "(path, version, manifest, sha256, created_at, diff) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "(path, version, manifest, sha256, created_at, diff, author) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 path,
                 version,
@@ -139,11 +152,12 @@ class KepyGit:
                 sha(text),
                 created,
                 delta,
+                author,
             ),
         )
         self._conn.commit()
         changed = len(set(manifest) - set(parent))
-        return Version(version, sha(text), created, changed)
+        return Version(version, sha(text), created, changed, author)
 
     def paths(self) -> list[str]:
         """Return every document that carries versions."""
@@ -155,13 +169,13 @@ class KepyGit:
     def versions(self, path: str) -> list[Version]:
         """Return every version of ``path``, oldest first."""
         rows = self._conn.execute(
-            "SELECT version, manifest, sha256, created_at "
+            "SELECT version, manifest, sha256, created_at, author "
             "FROM kepy_versions WHERE path = ? ORDER BY version",
             (path,),
         ).fetchall()
         result: list[Version] = []
         previous: set[str] = set()
-        for version, manifest_json, digest, created in rows:
+        for version, manifest_json, digest, created, who in rows:
             manifest = json.loads(manifest_json)
             result.append(
                 Version(
@@ -169,6 +183,7 @@ class KepyGit:
                     digest,
                     created,
                     len(set(manifest) - previous),
+                    str(who),
                 )
             )
             previous = set(manifest)

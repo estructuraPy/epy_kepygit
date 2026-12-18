@@ -520,7 +520,9 @@ def _write_docs(
                     continue
                 for item in other:
                     git.commit(
-                        template.format(path=doc, side=label), item.text
+                        template.format(path=doc, side=label),
+                        item.text,
+                        author=item.author,
                     )
 
 

@@ -80,6 +80,14 @@ class Clash:
     record: dict[str, str | None] | None = None
     doc_path: str | None = None
     blocks: list[int] | None = None
+    heading: str | None = None
+    field_unit: str | None = None
+    """Unit the project declares for the clashing field."""
+    field_decimals: int | None = None
+    """Decimals the project declares for the clashing field."""
+    field_label: str | None = None
+    """Display label the project declares for the clashing field."""
+    """Heading of the section that holds the blocks, when the text has one."""
 
 
 @dataclass

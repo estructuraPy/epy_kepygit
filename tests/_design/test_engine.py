@@ -306,3 +306,87 @@ def test_block_clashes_are_named_by_what_each_side_did_to_the_range(tmp_path):
     }
     assert plan.clash("doc:d#1:2").base == "b"
     assert plan.clash("doc:d#3:3").values == {"mine": "x", "theirs": "y"}
+
+
+def test_a_document_clash_names_the_author_and_its_section(tmp_path):
+    root = tmp_path / "r.kepy"
+    text = "# Memoria\n\nintro\n\n## 3.2 Foundations\n\nbase\n\nend"
+    with KepyGit(root) as git:
+        git.commit("memoria", text)
+    one, two = tmp_path / "one.kepy", tmp_path / "two.kepy"
+    shutil.copyfile(root, one)
+    shutil.copyfile(root, two)
+    with KepyGit(one) as git:
+        git.commit("memoria", text.replace("base", "ana"), author="Ana")
+    with KepyGit(two) as git:
+        git.commit("memoria", text.replace("base", "luis"), author="Luis")
+    plan = _engine.build_plan([one, two])
+    clash = plan.clash("doc:memoria#3:4")
+    assert clash.heading == "3.2 Foundations"
+    assert clash.blocks == [3, 4]
+    who = {k: v["author"] for k, v in clash.changed_by.items()}
+    assert sorted(who.values()) == ["Ana", "Luis"]
+    assert all(v["at"] for v in clash.changed_by.values())
+
+
+def test_a_clash_above_every_heading_has_none_and_old_stores_read(tmp_path):
+    root = tmp_path / "r.kepy"
+    with KepyGit(root) as git:
+        git.commit("d", "a\n\nb")
+    one, two = tmp_path / "one.kepy", tmp_path / "two.kepy"
+    shutil.copyfile(root, one)
+    shutil.copyfile(root, two)
+    for path, word in ((one, "x"), (two, "y")):
+        with KepyGit(path) as git:
+            git.commit("d", f"a\n\n{word}")
+    plan = _engine.build_plan([one, two])
+    clash = plan.clash("doc:d#1:2")
+    assert clash.heading is None
+    assert {v["author"] for v in clash.changed_by.values()} == {None}
+
+
+def test_an_element_clash_carries_the_declared_unit_precision_and_label(
+    tmp_path,
+):
+    declared = {
+        "thickness": {"unit": "m", "decimals": 2, "label": "Thickness"},
+        "mark": {"unit": "", "decimals": True, "label": 3},
+    }
+    base = {
+        "element": {"thickness": 0.2, "mark": "a", "other": 1},
+        "field_declarations": declared,
+    }
+    left = {"element": {"thickness": 0.25, "mark": "b", "other": 2}}
+    right = {"element": {"thickness": 0.3, "mark": "c", "other": 3}}
+    one, two = _diverge(tmp_path, base, left, right)
+    plan = _engine.build_plan([one, two])
+    clashes = _units(plan)
+    thick = clashes["state:element/thickness"]
+    assert (thick.field_unit, thick.field_decimals, thick.field_label) == (
+        "m",
+        2,
+        "Thickness",
+    )
+    bad = clashes["state:element/mark"]
+    assert (bad.field_unit, bad.field_decimals, bad.field_label) == (
+        None,
+        None,
+        None,
+    )
+    undeclared = clashes["state:element/other"]
+    assert undeclared.field_unit is None
+    assert undeclared.field_decimals is None
+
+
+def test_without_declarations_nothing_is_guessed(tmp_path):
+    one, two = _diverge(
+        tmp_path,
+        {"element": {"thickness": 0.2}},
+        {"element": {"thickness": 0.25}},
+        {"element": {"thickness": 0.3}},
+    )
+    clash = _units(_engine.build_plan([one, two]))[
+        "state:element/thickness"
+    ]
+    assert clash.field_unit is None
+    assert clash.field_label is None

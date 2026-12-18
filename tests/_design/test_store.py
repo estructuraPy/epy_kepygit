@@ -160,3 +160,33 @@ def test_a_store_reopens_with_its_history(tmp_path: Path) -> None:
     with KepyGit(location) as again:
         assert again.content("doc", 1) == "A\n\nB"
         assert [v.version for v in again.versions("doc")] == [1]
+
+
+def test_each_revision_keeps_its_author(tmp_path: Path) -> None:
+    path = tmp_path / "p.kepy"
+    with KepyGit(path) as git:
+        first = git.commit("doc", "A", author="Ana")
+        second = git.commit("doc", "B")
+        again = git.commit("doc", "B", author="Luis")
+        assert first.author == "Ana"
+        assert second.author == ""
+        assert again.author == ""
+        assert [v.author for v in git.versions("doc")] == ["Ana", ""]
+
+
+def test_a_store_without_the_author_column_is_upgraded(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "old.kepy"
+    connection = sqlite3.connect(path)
+    connection.executescript(
+        "CREATE TABLE kepy_blobs (sha256 TEXT PRIMARY KEY, "
+        "text TEXT NOT NULL);"
+        "CREATE TABLE kepy_versions (path TEXT NOT NULL, version INTEGER "
+        "NOT NULL, manifest TEXT NOT NULL, sha256 TEXT NOT NULL, "
+        "created_at TEXT NOT NULL, diff TEXT NOT NULL DEFAULT '', "
+        "PRIMARY KEY (path, version));"
+    )
+    connection.close()
+    with KepyGit(path) as git:
+        assert git.commit("doc", "A", author="Ana").author == "Ana"
