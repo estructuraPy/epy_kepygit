@@ -84,11 +84,11 @@ def test_unsafe_files_are_listed_and_never_grouped(tmp_path):
 def test_document_stores_join_by_the_root_of_their_history(tmp_path):
     one = tmp_path / "one.kepy"
     with KepyGit(one) as git:
-        git.commit("doc", "v1")
+        git.commit("doc", "v1", author="Tester")
     two = tmp_path / "two.kepy"
     shutil.copyfile(one, two)
     with KepyGit(two) as git:
-        git.commit("doc", "v2")
+        git.commit("doc", "v2", author="Tester")
     assert len(_sync.find_project_versions(tmp_path).groups) == 1
 
 

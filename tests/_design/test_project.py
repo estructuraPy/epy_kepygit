@@ -34,7 +34,7 @@ def test_an_identity_is_never_changed(tmp_path):
 def test_a_document_store_can_carry_an_identity(tmp_path):
     path = tmp_path / "d.kepy"
     with KepyGit(path) as git:
-        git.commit("doc", "A")
+        git.commit("doc", "A", author="Tester")
     assert project_identity(path) is None
     assert declare_project(path, "P9") == "P9"
     assert project_identity(path) == "P9"

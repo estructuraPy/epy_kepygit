@@ -235,20 +235,20 @@ def test_non_numeric_version_names_are_made_unique(tmp_path):
 def test_documents_are_merged_and_the_losing_text_is_rescued(tmp_path):
     root = tmp_path / "r.kepy"
     with KepyGit(root) as git:
-        git.commit("both", "v1")
-        git.commit("calm", "v1")
-        git.commit("keep", "v1")
+        git.commit("both", "v1", author="Tester")
+        git.commit("calm", "v1", author="Tester")
+        git.commit("keep", "v1", author="Tester")
     one, two = tmp_path / "o.kepy", tmp_path / "t.kepy"
     shutil.copyfile(root, one)
     shutil.copyfile(root, two)
     with KepyGit(one) as git:
-        git.commit("both", "v2 one")
-        git.commit("calm", "v2 one")
-        git.commit("keep", "v2 one")
+        git.commit("both", "v2 one", author="Tester")
+        git.commit("calm", "v2 one", author="Tester")
+        git.commit("keep", "v2 one", author="Tester")
     with KepyGit(two) as git:
-        git.commit("both", "v2 two")
-        git.commit("keep", "v2 two")
-        git.commit("calm", "v2 two")
+        git.commit("both", "v2 two", author="Tester")
+        git.commit("keep", "v2 two", author="Tester")
+        git.commit("calm", "v2 two", author="Tester")
     plan = build_plan([one, two])
     plan.resolve("doc:both#0:1", "theirs")
     plan.resolve("doc:calm#0:1", "mine")
@@ -275,16 +275,16 @@ def test_documents_are_merged_and_the_losing_text_is_rescued(tmp_path):
 def test_document_choices_base_both_and_a_non_text_manual(tmp_path):
     root = tmp_path / "r.kepy"
     with KepyGit(root) as git:
-        git.commit("a", "v1")
-        git.commit("b", "v1")
-        git.commit("c", "v1")
+        git.commit("a", "v1", author="Tester")
+        git.commit("b", "v1", author="Tester")
+        git.commit("c", "v1", author="Tester")
     one, two = tmp_path / "o.kepy", tmp_path / "t.kepy"
     shutil.copyfile(root, one)
     shutil.copyfile(root, two)
     for path, text in ((one, "one"), (two, "two")):
         with KepyGit(path) as git:
             for doc in "abc":
-                git.commit(doc, text)
+                git.commit(doc, text, author="Tester")
     plan = build_plan([one, two])
     plan.resolve("doc:a#0:1", "base")
     plan.resolve("doc:b#0:1", "both")
@@ -393,7 +393,7 @@ def test_verification_names_every_way_the_result_can_be_wrong(
 def test_a_store_without_any_version_has_no_merge_to_verify(tmp_path):
     path = tmp_path / "d.kepy"
     with KepyGit(path) as git:
-        git.commit("doc", "A")
+        git.commit("doc", "A", author="Tester")
     plan = ReconcilePlan([], None, None, None, "x")
     with pytest.raises(VerificationError, match="not a merge"):
         _writer.verify_reconciled(path, plan)
@@ -476,16 +476,16 @@ def test_three_sides_with_documents_and_a_value_two_sides_share(tmp_path):
     save_case(root, {"v": 1}, author="alice", at=T[0])
     with KepyGit(root) as git:
         for doc in ("clash", "calm", "same"):
-            git.commit(doc, "v1")
+            git.commit(doc, "v1", author="Tester")
     paths = []
     for n, text in enumerate(("one", "two", "one"), start=1):
         path = tmp_path / f"u{n}.kepy"
         shutil.copyfile(root, path)
         save_case(path, {"v": text}, author=f"u{n}", at=T[n])
         with KepyGit(path) as git:
-            git.commit("clash", text)
+            git.commit("clash", text, author="Tester")
             if n == 1:
-                git.commit("calm", "changed")
+                git.commit("calm", "changed", author="Tester")
         paths.append(path)
     plan = build_plan(paths)
     assert {c.unit for c in plan.clashes} == {"state:v", "doc:clash#0:1"}
@@ -826,7 +826,7 @@ def test_overlapping_document_edits_clash_by_block_and_others_merge(tmp_path):
     root = tmp_path / "r.kepy"
     save_case(root, {"v": 1}, author="ana", at=T[0], project_id="P")
     with KepyGit(root) as git:
-        git.commit("report", "\n\n".join(blocks_))
+        git.commit("report", "\n\n".join(blocks_), author="Tester")
     one, two = tmp_path / "o.kepy", tmp_path / "t.kepy"
     shutil.copyfile(root, one)
     shutil.copyfile(root, two)
@@ -835,9 +835,9 @@ def test_overlapping_document_edits_clash_by_block_and_others_merge(tmp_path):
     theirs = [*blocks_]
     theirs[2], theirs[4] = "Body one by eva", "Closing by eva"
     with KepyGit(one) as git:
-        git.commit("report", "\n\n".join(mine))
+        git.commit("report", "\n\n".join(mine), author="Tester")
     with KepyGit(two) as git:
-        git.commit("report", "\n\n".join(theirs))
+        git.commit("report", "\n\n".join(theirs), author="Tester")
     plan = build_plan([one, two])
     (clash,) = plan.clashes
     assert clash.unit == "doc:report#2:3" and clash.doc_path == "report"
@@ -1063,7 +1063,7 @@ def test_documents_without_an_ancestor_clash_whole_and_take_text_only(
     one, two = tmp_path / "o.kepy", tmp_path / "t.kepy"
     for path, text in ((one, "alpha"), (two, "beta")):
         with KepyGit(path) as git:
-            git.commit("doc", text)
+            git.commit("doc", text, author="Tester")
     plan = build_plan([one, two], confirm_same_project=True)
     (clash,) = plan.clashes
     assert clash.unit == "doc:doc" and clash.doc_path is None

@@ -236,21 +236,21 @@ def test_the_order_is_by_head_time_unless_mine_is_named(tmp_path):
 def test_document_units_use_the_per_document_common_version(tmp_path):
     root = tmp_path / "r.kepy"
     with KepyGit(root) as git:
-        git.commit("both", "v1")
-        git.commit("left", "v1")
-        git.commit("right", "v1")
-        git.commit("same", "v1")
+        git.commit("both", "v1", author="Tester")
+        git.commit("left", "v1", author="Tester")
+        git.commit("right", "v1", author="Tester")
+        git.commit("same", "v1", author="Tester")
     one, two = tmp_path / "one.kepy", tmp_path / "two.kepy"
     shutil.copyfile(root, one)
     shutil.copyfile(root, two)
     with KepyGit(one) as git:
-        git.commit("both", "v2 one")
-        git.commit("left", "v2")
-        git.commit("born", "one")
+        git.commit("both", "v2 one", author="Tester")
+        git.commit("left", "v2", author="Tester")
+        git.commit("born", "one", author="Tester")
     with KepyGit(two) as git:
-        git.commit("both", "v2 two")
-        git.commit("right", "v2")
-        git.commit("born", "two")
+        git.commit("both", "v2 two", author="Tester")
+        git.commit("right", "v2", author="Tester")
+        git.commit("born", "two", author="Tester")
     plan = _engine.build_plan([one, two])
     clashes = _units(plan)
     assert set(clashes) == {"doc:both#0:1", "doc:born"}
@@ -290,14 +290,14 @@ def test_a_truncated_input_is_refused_before_any_comparison(
 def test_block_clashes_are_named_by_what_each_side_did_to_the_range(tmp_path):
     root = tmp_path / "r.kepy"
     with KepyGit(root) as git:
-        git.commit("d", "a\n\nb\n\nc")
+        git.commit("d", "a\n\nb\n\nc", author="Tester")
     one, two = tmp_path / "one.kepy", tmp_path / "two.kepy"
     shutil.copyfile(root, one)
     shutil.copyfile(root, two)
     with KepyGit(one) as git:
-        git.commit("d", "a\n\nB\n\nc\n\nx")
+        git.commit("d", "a\n\nB\n\nc\n\nx", author="Tester")
     with KepyGit(two) as git:
-        git.commit("d", "a\n\nc\n\ny")
+        git.commit("d", "a\n\nc\n\ny", author="Tester")
     plan = _engine.build_plan([one, two])
     kinds = {c.unit: c.kind for c in plan.clashes}
     assert kinds == {
@@ -312,7 +312,7 @@ def test_a_document_clash_names_the_author_and_its_section(tmp_path):
     root = tmp_path / "r.kepy"
     text = "# Memoria\n\nintro\n\n## 3.2 Foundations\n\nbase\n\nend"
     with KepyGit(root) as git:
-        git.commit("memoria", text)
+        git.commit("memoria", text, author="Tester")
     one, two = tmp_path / "one.kepy", tmp_path / "two.kepy"
     shutil.copyfile(root, one)
     shutil.copyfile(root, two)
@@ -329,20 +329,20 @@ def test_a_document_clash_names_the_author_and_its_section(tmp_path):
     assert all(v["at"] for v in clash.changed_by.values())
 
 
-def test_a_clash_above_every_heading_has_none_and_old_stores_read(tmp_path):
+def test_a_clash_above_every_heading_has_no_heading_but_has_authors(tmp_path):
     root = tmp_path / "r.kepy"
     with KepyGit(root) as git:
-        git.commit("d", "a\n\nb")
+        git.commit("d", "a\n\nb", author="Tester")
     one, two = tmp_path / "one.kepy", tmp_path / "two.kepy"
     shutil.copyfile(root, one)
     shutil.copyfile(root, two)
     for path, word in ((one, "x"), (two, "y")):
         with KepyGit(path) as git:
-            git.commit("d", f"a\n\n{word}")
+            git.commit("d", f"a\n\n{word}", author="Tester")
     plan = _engine.build_plan([one, two])
     clash = plan.clash("doc:d#1:2")
     assert clash.heading is None
-    assert {v["author"] for v in clash.changed_by.values()} == {None}
+    assert {v["author"] for v in clash.changed_by.values()} == {"Tester"}
 
 
 def test_an_element_clash_carries_the_declared_unit_precision_and_label(

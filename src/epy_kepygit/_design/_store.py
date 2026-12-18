@@ -24,7 +24,7 @@ from epy_kepygit._core._text import (
     sha,
 )
 
-__all__ = ["KepyGit", "Version"]
+__all__ = ["KepyGit", "Version", "require_author"]
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS kepy_blobs (
@@ -42,6 +42,23 @@ CREATE TABLE IF NOT EXISTS kepy_versions (
     PRIMARY KEY (path, version)
 );
 """
+
+
+def require_author(author: str) -> str:
+    """Return ``author`` stripped, or refuse a blank one by name.
+
+    Every version carries who made it; an empty author is never written.
+
+    Raises:
+        ValueError: When ``author`` is not a non-blank string.
+    """
+    if not isinstance(author, str) or not author.strip():
+        raise ValueError(
+            "the KepyGit revision author is required: pass author= with "
+            "the name of who makes the revision; a blank author is never "
+            "written"
+        )
+    return author.strip()
 
 
 def _now() -> str:
@@ -133,14 +150,16 @@ class KepyGit:
             parts.append(row[0])
         return block_separator().join(parts)
 
-    def commit(
-        self, path: str, text: str, *, author: str = ""
-    ) -> Version:
+    def commit(self, path: str, text: str, *, author: str) -> Version:
         """Record ``text`` as a new version of ``path`` when it changed.
 
-        ``author`` names who made the revision; it is stored beside the
-        time. An empty author means it was not recorded.
+        ``author`` is required: it names who made the revision and is
+        stored beside the time.
+
+        Raises:
+            ValueError: When ``author`` is blank.
         """
+        author = require_author(author)
         latest = self._latest(path)
         manifest = [sha(block) for block in blocks(text)]
         if latest is not None and latest[1] == manifest:
@@ -181,7 +200,7 @@ class KepyGit:
         return Version(version, sha(text), created, changed, author)
 
     def commit_value(
-        self, path: str, value: Any, *, author: str = ""
+        self, path: str, value: Any, *, author: str
     ) -> Version:
         """Record a plain ``value`` as the canonical text of ``path``.
 
@@ -190,6 +209,7 @@ class KepyGit:
         keeps it, so the new version differs from the last only where the
         value changed.
         """
+        require_author(author)
         latest = self._latest(path)
         legacy = latest is not None and is_legacy_layout(
             self._text(latest[1])
@@ -258,9 +278,12 @@ class KepyGit:
             raise KeyError(f"{path} has no version {version}")
         return str(row[0])
 
-    def restore(self, path: str, version: int) -> Version:
-        """Append a version whose text is an older version's text."""
-        return self.commit(path, self.content(path, version))
+    def restore(self, path: str, version: int, *, author: str) -> Version:
+        """Append a version whose text is an older version's text.
+
+        ``author`` is who restores it; it is required like on a commit.
+        """
+        return self.commit(path, self.content(path, version), author=author)
 
     def blob_count(self) -> int:
         """Return how many blocks the store keeps."""
