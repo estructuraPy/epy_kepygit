@@ -28,6 +28,13 @@ def test_leaves_stay_on_one_line_and_the_outer_container_expands() -> None:
     assert json.loads(text) == value
 
 
+def test_a_nested_object_expands_one_level_and_keeps_its_leaves() -> None:
+    value = {"a": {"b": {"c": 1}, "d": [1]}}
+    text = dumps_compact(value)
+    assert text == ('{\n  "a": {\n    "b": {"c": 1},\n    "d": [1]\n  }\n}')
+    assert json.loads(text) == value
+
+
 def test_scalars_empties_lists_and_foreign_values() -> None:
     assert dumps_compact({}) == "{}"
     assert dumps_compact([]) == "[]"
