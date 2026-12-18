@@ -174,8 +174,7 @@ class KepyGit:
         version = (latest[0] if latest is not None else 0) + 1
         for block, digest in zip(blocks(text), manifest, strict=True):
             self._conn.execute(
-                "INSERT OR IGNORE INTO kepy_blobs(sha256, text) "
-                "VALUES (?, ?)",
+                "INSERT OR IGNORE INTO kepy_blobs(sha256, text) VALUES (?, ?)",
                 (digest, block),
             )
         created = _now()
@@ -199,9 +198,7 @@ class KepyGit:
         changed = len(set(manifest) - set(parent))
         return Version(version, sha(text), created, changed, author)
 
-    def commit_value(
-        self, path: str, value: Any, *, author: str
-    ) -> Version:
+    def commit_value(self, path: str, value: Any, *, author: str) -> Version:
         """Record a plain ``value`` as the canonical text of ``path``.
 
         The text is the compact-leaf layout, except for a document whose
@@ -211,9 +208,7 @@ class KepyGit:
         """
         require_author(author)
         latest = self._latest(path)
-        legacy = latest is not None and is_legacy_layout(
-            self._text(latest[1])
-        )
+        legacy = latest is not None and is_legacy_layout(self._text(latest[1]))
         text = (
             json.dumps(value, default=str, sort_keys=True, indent=2)
             if legacy

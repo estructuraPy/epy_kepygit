@@ -81,8 +81,12 @@ def test_the_errors_an_application_catches_are_the_public_apis_own_classes():
 
 def test_a_dialog_driven_flow_catches_its_errors_through_the_door(tmp_path):
     """An unresolved clash and a wrong choice raise the door's own classes."""
-    base = save_case(tmp_path / "base.kepy", {"wall": 1}, author="alice",
-                     at="2026-01-01T10:00:00+00:00")
+    base = save_case(
+        tmp_path / "base.kepy",
+        {"wall": 1},
+        author="alice",
+        at="2026-01-01T10:00:00+00:00",
+    )
     one, two = tmp_path / "a.kepy", tmp_path / "b.kepy"
     one.write_bytes(base.read_bytes())
     two.write_bytes(base.read_bytes())

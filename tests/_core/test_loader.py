@@ -15,9 +15,7 @@ _SHIPPED = sorted(p.stem for p in _loader._CONFIG_DIR.glob("*.epyson"))
 @pytest.mark.parametrize("catalog_id", _SHIPPED)
 def test_every_shipped_catalog_loads_under_its_own_id(catalog_id):
     data = _loader.read_catalog(catalog_id)
-    assert catalog_id in {
-        v for k, v in data.items() if k.endswith("_id")
-    }
+    assert catalog_id in {v for k, v in data.items() if k.endswith("_id")}
 
 
 def test_the_store_format_catalog_declares_its_two_settings():

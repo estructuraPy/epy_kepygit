@@ -385,8 +385,6 @@ def test_without_declarations_nothing_is_guessed(tmp_path):
         {"element": {"thickness": 0.25}},
         {"element": {"thickness": 0.3}},
     )
-    clash = _units(_engine.build_plan([one, two]))[
-        "state:element/thickness"
-    ]
+    clash = _units(_engine.build_plan([one, two]))["state:element/thickness"]
     assert clash.field_unit is None
     assert clash.field_label is None
