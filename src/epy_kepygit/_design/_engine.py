@@ -32,7 +32,7 @@ from epy_kepygit._design._reader import (
     read_version_entries,
 )
 from epy_kepygit._design._roles import ProjectSettings
-from epy_kepygit._design._settings import settings
+from epy_kepygit._design._settings import field_declarations_key, settings
 from epy_kepygit._design._structured import (
     Leaf,
     block_unit,
@@ -321,7 +321,7 @@ def _declarations(sides: list[Side]) -> dict[str, dict[str, Any]]:
     "label"}}``; the first side that carries one answers. A project
     without declarations yields nothing: no unit or precision is guessed.
     """
-    key = str(settings()["field_declarations_key"])
+    key = field_declarations_key()
     for side in sides:
         entry = side.state.get(key)
         plain = None if entry is None else load_plain(entry)

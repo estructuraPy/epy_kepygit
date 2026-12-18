@@ -7,13 +7,28 @@ from typing import Any
 
 from epy_kepygit._core._loader import read_catalog
 
-__all__ = ["report_text", "settings", "sync_patterns"]
+__all__ = [
+    "field_declarations_key",
+    "report_text",
+    "settings",
+    "sync_patterns",
+]
 
 
 @cache
 def settings() -> dict[str, Any]:
     """Return the ``reconcile_settings`` catalog."""
     return read_catalog("reconcile_settings")
+
+
+def field_declarations_key() -> str:
+    """Return the state key under which a project keeps its field declarations.
+
+    The key is declared once, in ``reconcile_settings``; the reconcile
+    engine reads it here and every writer of the declarations (the
+    ``epy_files`` door) asks for it by this name.
+    """
+    return str(settings()["field_declarations_key"])
 
 
 @cache

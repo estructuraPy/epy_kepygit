@@ -25,3 +25,13 @@ def test_every_pattern_cites_its_source_and_unverified_ones_are_apart():
     assert not {p["client"] for p in cfg["patterns"]} & {
         u["client"] for u in cfg["unverified"]
     }
+
+
+def test_the_field_declarations_key_has_one_declared_home():
+    from epy_kepygit._design._settings import field_declarations_key
+    from epy_kepygit.epy_suite_connect import (
+        field_declarations_key as through_the_door,
+    )
+
+    assert field_declarations_key() == settings()["field_declarations_key"]
+    assert through_the_door is field_declarations_key
