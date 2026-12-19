@@ -12,10 +12,11 @@ written per library. The store lists no id in code:
   FIRST key of the file and its value is the file stem. :meth:`ConfigStore.read_config` refuses a file that breaks
   it, by name; only that entry is unavailable.
 * **The user overlay.** The shipped package is never written. Edits live under :meth:`ConfigStore.user_home`
-  (``EPY_<LIB>_CONFIG_HOME``, else ``%APPDATA%/<lib>`` on Windows, ``~/Library/Preferences/<lib>`` on macOS,
+  (the directory ``EPY_<LIB>_CONFIG_HOME`` names as the root itself, else ``%APPDATA%/<lib>`` on Windows, ``~/Library/Preferences/<lib>`` on macOS,
   ``$XDG_CONFIG_HOME/<lib>`` elsewhere) at the same ``<category>/<id>.epyson`` path. Over a shipped entry the user
   file is KEY-LEVEL: objects merge key by key, a table whose rows all carry an ``id`` merges row by row (a row is
-  replaced by id, appended when new, and ``{"id": ..., "_removed": true}`` hides it), any other value replaces, and
+  replaced by id, appended when new, and ``{"id": ..., "_removed": true}`` hides it; an EMPTY overlay table keeps
+  the shipped rows and a tombstone row never appears in a result), any other value replaces, and
   the identity keys (``*_id``) are never overlaid. Without a shipped entry the user file is a complete entry the user
   added. A removed shipped entry leaves a ``<category>/<id>.removed`` tombstone.
 
@@ -80,15 +81,39 @@ def _is_row_table(value: Any) -> bool:
     )
 
 
+def _strip_removed(value: Any) -> Any:
+    """Return a copy of ``value`` without any ``{"id": ..., "_removed": true}`` row: tombstones never surface."""
+    if isinstance(value, dict):
+        return {key: _strip_removed(item) for key, item in value.items()}
+    if isinstance(value, list):
+        items = [_strip_removed(item) for item in value]
+        if all(isinstance(r, dict) and _ROW_KEY in r for r in value):
+            items = [
+                item
+                for item, row in zip(items, value, strict=True)
+                if row.get(_ROW_REMOVED) is not True
+            ]
+        return items
+    return copy.deepcopy(value)
+
+
 def _merge(base: Any, overlay: Any) -> Any:
-    """Return ``base`` with ``overlay`` applied (objects key by key, id-rows row by row, anything else replaces)."""
+    """Return ``base`` with ``overlay`` applied (objects key by key, id-rows row by row, anything else replaces).
+
+    An EMPTY overlay table over a table of id-rows means "no user rows": the shipped rows stay. A row is deleted only
+    by its explicit ``{"id": ..., "_removed": true}`` tombstone, and no tombstone row ever appears in the result.
+    """
     if isinstance(base, dict) and isinstance(overlay, dict):
         out = dict(base)
         for key, value in overlay.items():
             out[key] = (
-                _merge(out[key], value) if key in out else copy.deepcopy(value)
+                _merge(out[key], value)
+                if key in out
+                else _strip_removed(value)
             )
         return out
+    if _is_row_table(base) and overlay == []:
+        return copy.deepcopy(base)
     if _is_row_table(base) and _is_row_table(overlay):
         rows = [copy.deepcopy(row) for row in base]
         for row in overlay:
@@ -100,7 +125,7 @@ def _merge(base: Any, overlay: Any) -> Any:
             else:
                 rows.append(copy.deepcopy(row))
         return rows
-    return copy.deepcopy(overlay)
+    return _strip_removed(overlay)
 
 
 def _diff(base: Any, target: Any, where: str) -> Any:
@@ -125,6 +150,8 @@ def _diff(base: Any, target: Any, where: str) -> Any:
             if change is not _SAME:
                 out[key] = change
         return out or _SAME
+    if _is_row_table(base) and target == []:
+        return [{_ROW_KEY: row[_ROW_KEY], _ROW_REMOVED: True} for row in base]
     if _is_row_table(base) and _is_row_table(target):
         shipped = {row[_ROW_KEY]: row for row in base}
         wanted = {row[_ROW_KEY] for row in target}
@@ -172,7 +199,14 @@ class ConfigStore:
     # -- where things live ---------------------------------------------------------------------------------------
 
     def user_home(self) -> Path:
-        """Return the per-user root of the overlay (created only when an edit is written)."""
+        """Return THE user configuration root of this library (created only when an edit is written).
+
+        ``EPY_<LIB>_CONFIG_HOME`` means exactly this one thing: the directory that IS the library's user
+        configuration root. It is used as given, never joined with the library name, and the overlay lives directly
+        in ``<root>/<category>/<id>.epyson``. Without the variable (or when it is empty) the root is the platform
+        directory plus the library name (``%APPDATA%/<lib>``, ``~/Library/Preferences/<lib>``,
+        ``$XDG_CONFIG_HOME/<lib>``), which is the same kind of root.
+        """
         override = os.environ.get(self.home_env)
         if override:
             return Path(override)
