@@ -84,28 +84,33 @@ def audit_package_layout(lib_root: Path) -> list[str]:
 
 
 def _audit_config(config: Path) -> list[str]:
-    """``_config`` holds only ``.epyson`` files named by a declared id."""
+    """``_config`` holds plural category folders of ``.epyson`` entries.
+
+    Every entry's FIRST key is the category's singular plus ``_id`` and
+    its value equals the file stem; nothing else lives in ``_config``.
+    """
     violations: list[str] = []
     if not config.is_dir():
         return violations
-    for path in sorted(config.rglob("*")):
-        if path.is_dir():
-            if path.name != "__pycache__":
-                violations.append(f"_config/{path.name}/: no subfolders")
+    for path in sorted(config.iterdir()):
+        if path.name == "__pycache__":
             continue
-        if path.suffix != ".epyson":
-            violations.append(f"_config/{path.name}: only .epyson allowed")
+        if not path.is_dir():
+            violations.append(f"_config/{path.name}: not in a category")
             continue
-        data = json.loads(path.read_text(encoding="utf-8"))
-        ids = [
-            value
-            for key, value in data.items()
-            if key.endswith("_id") and isinstance(value, str)
-        ]
-        if path.stem not in ids:
-            violations.append(
-                f"_config/{path.name}: stem is not a declared '*_id'"
-            )
+        key = f"{path.name.strip('_').removesuffix('s')}_id"
+        for entry in sorted(path.rglob("*")):
+            where = f"_config/{path.name}/{entry.name}"
+            if entry.is_dir() and entry.name != "__pycache__":
+                violations.append(f"{where}/: no subfolders")
+            elif entry.is_file() and entry.suffix != ".epyson":
+                violations.append(f"{where}: only .epyson allowed")
+            elif entry.is_file():
+                data = json.loads(entry.read_text(encoding="utf-8"))
+                if next(iter(data), None) != key or data[key] != entry.stem:
+                    violations.append(
+                        f"{where}: first key must be {key!r} == the stem"
+                    )
     return violations
 
 

@@ -19,7 +19,7 @@ dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.11.0"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-epy_kepygit = ["py.typed", "_config/*.epyson"]
+epy_kepygit = ["py.typed", "_config/_settings/*.epyson", "_config/_catalogs/*.epyson"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
@@ -48,4 +48,8 @@ ignore = ["D203", "D213"]
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
+# The suite's shared store and emitter keep their long documented lines.
+"src/epy_kepygit/_core/_config_store.py" = ["E501"]
+"src/epy_kepygit/_core/_epyson.py" = ["E501"]
 "tests/**" = ["D1"]
+"tests/_core/test_config_store.py" = ["E501"]

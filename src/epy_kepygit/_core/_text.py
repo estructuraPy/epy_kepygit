@@ -7,14 +7,14 @@ from difflib import unified_diff
 from functools import cache
 from typing import Any
 
-from epy_kepygit._core._loader import read_catalog
+from epy_kepygit._core._loader import read_config
 
 __all__ = ["block_separator", "blocks", "diff_text", "sha"]
 
 
 @cache
 def _format() -> dict[str, Any]:
-    return read_catalog("store_format")
+    return read_config("_settings", "store_format")
 
 
 def block_separator() -> str:

@@ -1,5 +1,5 @@
 {
-  "settings_id": "reconcile_settings",
+  "setting_id": "reconcile_settings",
   "version": "1.0.0",
   "description": "Physical facts of a kepy store and the knobs of version reconciliation.",
   "audit_status": "n_a",
