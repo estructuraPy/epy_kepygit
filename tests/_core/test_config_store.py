@@ -344,3 +344,148 @@ def test_every_shipped_entry_keeps_the_id_convention(
 ):
     key = _config_store.id_key(category)
     assert _loader.read_config(category, config_id)[key] == config_id
+
+
+def _overlay(lib, category, config_id, data):
+    return _put(lib.user_home() / category / f"{config_id}.epyson", data)
+
+
+def test_an_empty_overlay_table_keeps_the_shipped_rows(lib):
+    _overlay(lib, "_settings", "limits", {"setting_id": "limits", "rows": []})
+    assert lib.read_config("_settings", "limits")["rows"] == [
+        {"id": "a", "v": 1},
+        {"id": "b", "v": 2},
+    ]
+
+
+def test_overlay_rows_merge_by_id_and_a_tombstone_deletes_one_row(lib):
+    _overlay(
+        lib,
+        "_settings",
+        "limits",
+        {
+            "setting_id": "limits",
+            "rows": [
+                {"id": "b", "v": 20},
+                {"id": "c", "v": 3},
+                {"id": "a", "_removed": True},
+            ],
+        },
+    )
+    rows = lib.read_config("_settings", "limits")["rows"]
+    assert rows == [{"id": "b", "v": 20}, {"id": "c", "v": 3}]
+
+
+def test_a_removed_row_never_surfaces_even_when_nothing_matches(lib):
+    _overlay(
+        lib,
+        "_settings",
+        "limits",
+        {
+            "setting_id": "limits",
+            "rows": [{"id": "zz", "_removed": True}],
+            "extra": {
+                "rows": [{"id": "n", "v": 1}, {"id": "m", "_removed": True}]
+            },
+        },
+    )
+    doc = lib.read_config("_settings", "limits")
+    assert doc["rows"] == [{"id": "a", "v": 1}, {"id": "b", "v": 2}]
+    assert doc["extra"] == {"rows": [{"id": "n", "v": 1}]}
+    assert "_removed" not in json.dumps(doc)
+
+
+def test_a_tombstone_over_a_missing_or_empty_table_leaves_no_row(lib):
+    _put(
+        lib.shipped_root / "_settings" / "bare.epyson",
+        {"setting_id": "bare", "rows": []},
+    )
+    _overlay(
+        lib,
+        "_settings",
+        "bare",
+        {"setting_id": "bare", "rows": [{"id": "x", "_removed": True}]},
+    )
+    assert lib.read_config("_settings", "bare")["rows"] == []
+
+
+def test_the_overlay_merges_key_by_key_and_never_replaces_the_object(lib):
+    _overlay(
+        lib,
+        "_materials",
+        "steel",
+        {"material_id": "steel", "props": {"nu": 0.25}},
+    )
+    assert lib.read_config("_materials", "steel")["props"] == {
+        "E": 200,
+        "nu": 0.25,
+    }
+    assert lib.read_config("_materials", "steel")["fy"] == 250
+
+
+def test_writing_an_empty_table_removes_every_shipped_row_by_tombstones(lib):
+    doc = lib.read_config("_settings", "limits")
+    doc["rows"] = []
+    path = lib.write_config("_settings", "limits", doc)
+    assert json.loads(path.read_text(encoding="utf-8"))["rows"] == [
+        {"id": "a", "_removed": True},
+        {"id": "b", "_removed": True},
+    ]
+    assert lib.read_config("_settings", "limits")["rows"] == []
+
+
+def test_the_home_variable_is_the_user_root_itself(lib, tmp_path):
+    root = tmp_path / "home"
+    assert lib.user_home() == root
+    assert lib.user_home().name != lib.library
+    written = lib.set_config_value("_materials", "steel", "fy", 1)
+    assert written == root / "_materials" / "steel.epyson"
+    assert not (root / lib.library).exists()
+
+
+def test_an_empty_home_variable_falls_back_to_the_platform_root(
+    lib, monkeypatch, tmp_path
+):
+    monkeypatch.setenv(lib.home_env, "")
+    monkeypatch.setattr(_config_store.sys, "platform", "linux")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    assert lib.user_home() == tmp_path / lib.library
+
+
+def test_scalar_lists_in_an_overlay_are_kept_as_they_are(lib):
+    _overlay(
+        lib,
+        "_settings",
+        "limits",
+        {"setting_id": "limits", "tags": ["x", "y"]},
+    )
+    assert lib.read_config("_settings", "limits")["tags"] == ["x", "y"]
+
+
+def test_an_existing_shipped_file_is_returned_by_file(lib):
+    shipped = lib.shipped_root / "_materials" / "steel.epyson"
+    assert lib.file(shipped) == shipped
+
+
+def test_the_schema_skips_a_user_entry_listed_before_a_shipped_one(lib):
+    _put(
+        lib.user_home() / "_settings" / "aaa.epyson",
+        {"setting_id": "aaa", "z": 1},
+    )
+    assert lib.config_schema("_settings") == {
+        "setting_id": "str",
+        "rows": "list",
+    }
+
+
+def test_nested_edits_reuse_an_existing_object_and_prune_only_what_empties(
+    lib,
+):
+    lib.set_config_value("_materials", "steel", "props.E", 210)
+    lib.set_config_value("_materials", "steel", "props.nu", 0.25)
+    assert lib.reset_config("_materials", "steel", "props.zz") is False
+    assert lib.reset_config("_materials", "steel", "props.E") is True
+    assert lib.read_config("_materials", "steel")["props"] == {
+        "E": 200,
+        "nu": 0.25,
+    }
