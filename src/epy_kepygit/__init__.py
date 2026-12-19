@@ -9,4 +9,4 @@ from epy_kepygit import _api
 from epy_kepygit._api import *  # noqa: F403
 
 __all__ = [*_api.__all__, "__version__"]
-__version__ = "0.3.0"
+__version__ = "0.4.0"
