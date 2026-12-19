@@ -7,7 +7,7 @@ from epy_kepygit._design._settings import settings, sync_patterns
 
 def test_the_settings_name_the_store_facts():
     cfg = settings()
-    assert cfg["settings_id"] == "reconcile_settings"
+    assert cfg["setting_id"] == "reconcile_settings"
     assert cfg["meta_keys"]["project_id"] == "project_id"
     assert cfg["canonical_schema_version"] == "2"
 

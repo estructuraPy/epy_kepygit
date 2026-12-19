@@ -22,6 +22,24 @@ from __future__ import annotations
 from epy_kepygit._core._emit import dumps_compact
 from epy_kepygit._core._text import diff_text
 from epy_kepygit._design._audit import read_audit
+from epy_kepygit._design._config import (
+    ConfigEntryError,
+    ConfigStore,
+    clear_config_caches,
+    config_catalogue,
+    config_categories,
+    config_schema,
+    dumps_epyson,
+    list_config,
+    read_config,
+    read_epyson,
+    remove_config,
+    reset_config,
+    set_config_value,
+    user_config_home,
+    write_config,
+    write_epyson,
+)
 from epy_kepygit._design._engine import build_plan, order_sides
 from epy_kepygit._design._errors import (
     DifferentProjectError,
@@ -73,6 +91,22 @@ from epy_kepygit._design._writer import (
 )
 
 __all__ = [
+    "ConfigEntryError",
+    "ConfigStore",
+    "clear_config_caches",
+    "config_catalogue",
+    "config_categories",
+    "config_schema",
+    "dumps_epyson",
+    "list_config",
+    "read_config",
+    "read_epyson",
+    "remove_config",
+    "reset_config",
+    "set_config_value",
+    "user_config_home",
+    "write_config",
+    "write_epyson",
     "AutoTake",
     "Clash",
     "DifferentProjectError",

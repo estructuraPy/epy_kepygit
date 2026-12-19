@@ -1,46 +1,44 @@
-"""Read one ``.epyson`` catalog out of the package's ``_config`` folder.
+"""The library's own configuration store over its ``_config`` folder.
 
-A catalog is a JSON object whose file stem equals one of its own top-level
-``*_id`` values; anything else is refused by name.
+``_config`` holds one plural folder per category (``_settings``,
+``_catalogs``); the store discovers the entries by scanning, applies the
+user's key-level overlay and refuses a missing or malformed entry by name.
+Nothing is read at import time.
 """
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-from typing import Any
 
-__all__ = ["read_catalog"]
+from epy_kepygit._core._config_store import ConfigStore
 
-_CONFIG_DIR = Path(__file__).resolve().parent.parent / "_config"
+__all__ = [
+    "STORE",
+    "clear_config_caches",
+    "config_catalogue",
+    "config_categories",
+    "config_schema",
+    "list_config",
+    "read_config",
+    "remove_config",
+    "reset_config",
+    "set_config_value",
+    "user_config_home",
+    "write_config",
+]
 
+STORE = ConfigStore(
+    "epy_kepygit", Path(__file__).resolve().parent.parent / "_config"
+)
 
-def read_catalog(catalog_id: str) -> dict[str, Any]:
-    """Return the parsed ``.epyson`` catalog named ``catalog_id``.
-
-    Args:
-        catalog_id: The file stem, which must equal a top-level ``*_id``
-            value of the file.
-
-    Returns:
-        The catalog's top-level object.
-
-    Raises:
-        FileNotFoundError: No catalog of that name exists in ``_config``.
-        ValueError: The file is not a JSON object or declares no ``*_id``
-            equal to its own stem.
-    """
-    path = _CONFIG_DIR / f"{catalog_id}.epyson"
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"{path.name}: top level must be a JSON object")
-    declared = [
-        value
-        for key, value in data.items()
-        if key.endswith("_id") and isinstance(value, str)
-    ]
-    if catalog_id not in declared:
-        raise ValueError(
-            f"{path.name}: the stem is not a declared '*_id' value"
-        )
-    return data
+list_config = STORE.list_config
+read_config = STORE.read_config
+write_config = STORE.write_config
+set_config_value = STORE.set_config_value
+reset_config = STORE.reset_config
+remove_config = STORE.remove_config
+config_categories = STORE.categories
+config_catalogue = STORE.catalogue
+config_schema = STORE.config_schema
+user_config_home = STORE.user_home
+clear_config_caches = STORE.clear_caches

@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import cache
 from typing import Any
 
-from epy_kepygit._core._loader import read_catalog
+from epy_kepygit._core._loader import read_config
 
 __all__ = [
     "field_declarations_key",
@@ -18,7 +18,7 @@ __all__ = [
 @cache
 def settings() -> dict[str, Any]:
     """Return the ``reconcile_settings`` catalog."""
-    return read_catalog("reconcile_settings")
+    return read_config("_settings", "reconcile_settings")
 
 
 def field_declarations_key() -> str:
@@ -34,10 +34,10 @@ def field_declarations_key() -> str:
 @cache
 def sync_patterns() -> dict[str, Any]:
     """Return the ``sync_conflict_patterns`` catalog."""
-    return read_catalog("sync_conflict_patterns")
+    return read_config("_catalogs", "sync_conflict_patterns")
 
 
 @cache
 def report_text() -> dict[str, Any]:
     """Return the ``report_text`` catalog."""
-    return read_catalog("report_text")
+    return read_config("_catalogs", "report_text")

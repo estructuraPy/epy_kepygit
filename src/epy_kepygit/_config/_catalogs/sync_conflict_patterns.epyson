@@ -1,5 +1,5 @@
 {
-  "patterns_id": "sync_conflict_patterns",
+  "catalog_id": "sync_conflict_patterns",
   "version": "1.0.0",
   "description": "File-name hints of sync-client conflict copies. A hint only: a copy is accepted as a version of a project by the CONTENT of its store, never by its name.",
   "audit_status": "n_a",

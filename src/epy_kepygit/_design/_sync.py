@@ -2,7 +2,7 @@
 
 Files are linked by the CONTENT of their stores (project identity, then
 shared history). The file-name patterns of the sync clients, kept in
-``_config/sync_conflict_patterns.epyson``, are only a hint reported
+``_config/_catalogs/sync_conflict_patterns.epyson``, are only a hint reported
 beside each file.
 """
 

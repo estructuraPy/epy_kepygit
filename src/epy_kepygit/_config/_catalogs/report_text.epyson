@@ -1,5 +1,5 @@
 {
-  "report_text_id": "report_text",
+  "catalog_id": "report_text",
   "version": "1.0.0",
   "description": "Wording of the reconciliation report, per language.",
   "audit_status": "n_a",
