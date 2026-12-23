@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-__all__ = ["dumps_compact", "is_legacy_layout"]
+__all__ = ["dumps_compact"]
 
 _INDENT = "  "
 
@@ -66,17 +66,3 @@ def dumps_compact(value: Any) -> str:
         return "{\n" + ",\n".join(rows) + f"\n{pad}}}"
     rows = [f"{inner}{_dump(item, 1)}" for item in plain]
     return "[\n" + ",\n".join(rows) + f"\n{pad}]"
-
-
-def is_legacy_layout(text: str) -> bool:
-    """Say whether ``text`` is the earlier two-space ``json.dumps`` layout.
-
-    Stores written before the compact layout hold that text; a writer keeps
-    it for such a document so one commit never rewrites every line.
-    """
-    try:
-        value = json.loads(text)
-    except ValueError:
-        return False
-    legacy = json.dumps(value, sort_keys=True, indent=2)
-    return text == legacy and text != dumps_compact(value)

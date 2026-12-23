@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from epy_kepygit._core._emit import dumps_compact, is_legacy_layout
+from epy_kepygit._core._emit import dumps_compact
 from epy_kepygit._core._text import (
     block_separator,
     blocks,
@@ -201,20 +201,10 @@ class KepyGit:
     def commit_value(self, path: str, value: Any, *, author: str) -> Version:
         """Record a plain ``value`` as the canonical text of ``path``.
 
-        The text is the compact-leaf layout, except for a document whose
-        latest version is still in the earlier two-space layout: that one
-        keeps it, so the new version differs from the last only where the
-        value changed.
+        The text is always the compact-leaf layout.
         """
         require_author(author)
-        latest = self._latest(path)
-        legacy = latest is not None and is_legacy_layout(self._text(latest[1]))
-        text = (
-            json.dumps(value, default=str, sort_keys=True, indent=2)
-            if legacy
-            else dumps_compact(value)
-        )
-        return self.commit(path, text, author=author)
+        return self.commit(path, dumps_compact(value), author=author)
 
     def paths(self) -> list[str]:
         """Return every document that carries versions."""

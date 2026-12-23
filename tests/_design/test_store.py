@@ -242,11 +242,9 @@ def test_a_joined_connection_shares_the_callers_transaction(
         check.close()
 
 
-def test_commit_value_is_compact_and_keeps_an_earlier_layout(
+def test_commit_value_is_always_compact(
     tmp_path: Path,
 ) -> None:
-    import json
-
     value = {"a": {"b": 1, "c": 2}, "z": [1, 2]}
     with KepyGit(tmp_path / "new.kepy") as git:
         git.commit_value("doc", value, author="Tester")
@@ -256,14 +254,3 @@ def test_commit_value_is_compact_and_keeps_an_earlier_layout(
         git.commit_value("doc", {**value, "z": [1, 3]}, author="Tester")
         delta = git.version_diff("doc", 2)
         assert delta.count("\n-") <= 2 and delta.count("\n+") <= 2
-    with KepyGit(tmp_path / "old.kepy") as git:
-        old = json.dumps(value, sort_keys=True, indent=2)
-        git.commit("doc", old, author="Tester")
-        git.commit_value("doc", {**value, "z": [1, 3]}, author="Tester")
-        text = git.content("doc", 2)
-        assert text == json.dumps(
-            {**value, "z": [1, 3]}, sort_keys=True, indent=2
-        )
-        assert json.loads(text) == {**value, "z": [1, 3]}
-        delta = git.version_diff("doc", 2)
-        assert delta.count("\n-") <= 3 and delta.count("\n+") <= 3
