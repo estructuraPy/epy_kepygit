@@ -20,6 +20,11 @@ what it owns, and :meth:`ReconcilePlan.to_report` prints it all.
 from __future__ import annotations
 
 from epy_kepygit._core._emit import dumps_compact
+from epy_kepygit._core._settings_views import (
+    load_settings,
+    load_settings_record,
+    require,
+)
 from epy_kepygit._core._text import diff_text
 from epy_kepygit._design._audit import read_audit
 from epy_kepygit._design._config import (
@@ -99,9 +104,12 @@ __all__ = [
     "config_schema",
     "dumps_epyson",
     "list_config",
+    "load_settings",
+    "load_settings_record",
     "read_config",
     "read_epyson",
     "remove_config",
+    "require",
     "reset_config",
     "set_config_value",
     "user_config_home",
