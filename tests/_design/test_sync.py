@@ -96,7 +96,7 @@ def test_recursion_and_suffixes(tmp_path):
     sub = tmp_path / "sub"
     sub.mkdir()
     _project(sub, "copy.kepy")
-    (sub / "notes.txt").write_text("x")
+    (sub / "notes.txt").write_text("x", encoding="utf-8")
     assert _sync.find_project_versions(tmp_path).groups == ()
     deep = _sync.find_project_versions(tmp_path, recursive=True)
     assert len(deep.groups) == 1
