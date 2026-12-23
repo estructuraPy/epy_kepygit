@@ -51,5 +51,7 @@ convention = "google"
 # The suite's shared store and emitter keep their long documented lines.
 "src/epy_kepygit/_core/_config_store.py" = ["E501"]
 "src/epy_kepygit/_core/_epyson.py" = ["E501"]
+"src/epy_kepygit/_core/_settings_views.py" = ["E501"]
 "tests/**" = ["D1"]
 "tests/_core/test_config_store.py" = ["E501"]
+"tests/_core/test_settings_views.py" = ["E501"]
