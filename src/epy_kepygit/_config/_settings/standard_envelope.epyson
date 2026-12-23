@@ -1,0 +1,69 @@
+{
+  "setting_id": "standard_envelope",
+  "version": "1.0.0",
+  "description": "The envelope schema of every standard and method slice: keys, order, types, vocabularies, reserved and prohibited keys, and the validation rules.",
+  "audit_status": "verified",
+  "audit_notes": "Frozen from the design document; the vocabularies hold the values in use across the suite's _standards folders on 2026-12-23, normalised to English.",
+  "source": {"document": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md", "sections": "2.1, 2.2, 2.3, 3.1, 3.2, 3.4, 5, 7.8"},
+  "stub_status": "identity_stub",
+  "rules": {
+    "SC001": {"title": "The first key is the id key and equals the file stem.", "scope": "file", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 7.8"},
+    "SC002": {"title": "The stem is a cite key of the master library.", "scope": "suite", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 7.8"},
+    "SC003": {"title": "Envelope: exact keys, order, types and vocabularies.", "scope": "file", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 7.8"},
+    "SC004": {"title": "A prohibited key is present.", "scope": "file", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 7.8"},
+    "SC005": {"title": "Every non-null leaf has exactly one governing source with exact keys, and its cite key exists in the master library.", "scope": "file_and_suite", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 7.8"},
+    "SC006": {"title": "A null needs a needs_source reason, and needs_source names only keys that are null.", "scope": "file", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 7.8"},
+    "SC007": {"title": "trace_es and trace_en are present and not generic.", "scope": "file", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 7.8"},
+    "SC008": {"title": "complement_with is a list of cite keys, not the stem, placed at the top level or in a block, and every target exists in a suite folder.", "scope": "file_and_suite", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 7.8"},
+    "SC009": {"title": "The complement graph of each library is acyclic.", "scope": "suite", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 7.8"},
+    "SC010": {"title": "complement_with does not intersect the closure of supersedes.", "scope": "file_and_suite", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 7.8"},
+    "SC011": {"title": "The pair (cite key, top-level block) is unique in the suite, and a cite key is not in both _standards and _methods.", "scope": "suite", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 6.1"},
+    "SC012": {"title": "designation, edition_year and country agree in every slice of a cite key.", "scope": "suite", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 6.2"},
+    "SC013": {"title": "edition_year equals the master library year.", "scope": "suite", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 6.2"},
+    "SC014": {"title": "_methods carries no country, philosophy, supersedes or complement_with.", "scope": "file", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 5"}
+  },
+  "vocabularies": {"country": ["Argentina", "Brazil", "Canada", "Central America", "Chile", "Colombia", "Costa Rica", "Ecuador", "Europe", "India", "International", "Japan", "Mexico", "Peru", "South Korea", "Spain", "United States"], "unit_system": ["MPa_m_kg", "Pa_m_kg", "SI", "SI_base", "SI_cm", "SI_kN_m", "SI_kN_mm", "SI_m", "SI_mm", "SI_mm_MPa"], "philosophy": ["ASD", "LRFD", "LSD", "collapse_performance", "displacement_based", "force_based", "geometric_design", "guide", "partial_factors", "performance_based", "plastic_design"], "audit_status": ["verified", "partial", "needs_source_verification", "identity_stub"]},
+  "categories": {
+    "_standards": {
+      "id_key": "standard_id",
+      "forbidden_keys": [],
+      "keys": [
+        {"key": "version", "type": "str", "required": true, "pattern": "^\\d+\\.\\d+\\.\\d+$", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #2"},
+        {"key": "designation", "type": "str", "required": true, "min_chars": 1, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #3"},
+        {"key": "description", "type": "str", "required": true, "min_chars": 20, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #4"},
+        {"key": "edition_year", "type": "int", "required": true, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #5"},
+        {"key": "country", "type": "str", "required": true, "vocabulary": "country", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #6"},
+        {"key": "unit_system", "type": "str", "required": true, "vocabulary": "unit_system", "null_allowed_when_status": "identity_stub", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #7"},
+        {"key": "philosophy", "type": "list_str", "required": true, "vocabulary": "philosophy", "empty_allowed_when_status": "identity_stub", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #8"},
+        {"key": "audit_status", "type": "str", "required": true, "vocabulary": "audit_status", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #9"},
+        {"key": "audit_notes", "type": "str", "required": true, "min_chars": 0, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #10"},
+        {"key": "supersedes", "type": "list_str", "required": true, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #11"},
+        {"key": "complement_with", "type": "list_str", "required": true, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #12"},
+        {"key": "needs_source", "type": "dict_str_str", "required": false, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #13"}
+      ]
+    },
+    "_methods": {
+      "id_key": "method_id",
+      "forbidden_keys": ["country", "philosophy", "supersedes", "complement_with"],
+      "keys": [
+        {"key": "version", "type": "str", "required": true, "pattern": "^\\d+\\.\\d+\\.\\d+$", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #2"},
+        {"key": "designation", "type": "str", "required": true, "min_chars": 1, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #3"},
+        {"key": "description", "type": "str", "required": true, "min_chars": 20, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #4"},
+        {"key": "edition_year", "type": "int", "required": true, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.1 #5"},
+        {"key": "unit_system", "type": "str", "required": true, "vocabulary": "unit_system", "null_allowed_when_status": "identity_stub", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 5"},
+        {"key": "audit_status", "type": "str", "required": true, "vocabulary": "audit_status", "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 5"},
+        {"key": "audit_notes", "type": "str", "required": true, "min_chars": 0, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 5"},
+        {"key": "needs_source", "type": "dict_str_str", "required": false, "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 5"}
+      ]
+    }
+  },
+  "reserved_body_keys": ["source", "needs_source", "note", "complement_with"],
+  "source_keys": {"required": ["cite_key", "section", "page", "page_pdf", "trace_es", "trace_en"], "optional": ["covers", "pending_document"], "source": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 3.2"},
+  "generic_trace_prefixes": ["Valor tomado de", "Value taken from"],
+  "prohibited_keys": {
+    "top_level": {"kind": "Remove it: the folder is the type (2.3).", "name": "Use designation (2.3).", "label": "Use designation (2.3).", "edition_label": "Use designation (2.3).", "metadata": "Remove it; country goes to country and bibliographic data lives in the master library (2.3).", "year": "Use edition_year (2.3).", "edition": "Use edition_year (2.3).", "country_slug": "Use country (2.3).", "language": "Remove it (2.3).", "aliases": "Remove it; the old name becomes an alias in the master library (2.3).", "references": "Remove it; place each source inline beside its values (2.3).", "reference": "Remove it; place each source inline beside its values (2.3).", "_ref": "Remove it; place each source inline beside its values (2.3).", "normative_reference": "Remove it; place each source inline beside its values (2.3).", "citations": "Move each citation to the inline source of the cited block (2.3).", "topic": "Move it to description when it adds information (2.3).", "$schema": "Remove it (2.3).", "type": "Remove it (2.3).", "design_philosophy": "Use philosophy; keep normative content as blocks with a source (2.3).", "superseded_by": "Remove it; it is the derived inverse of supersedes (2.3).", "published_replaces": "Use supersedes (2.3).", "pending": "Use needs_source and null blocks (2.3).", "audit_notes_es": "Remove it; audit notes are English only (2.3).", "changelog": "Remove it; git is the changelog (2.3).", "source_pdf_filename": "Remove it; the cite key names the file (2.3).", "nds_reference_edition": "Remove it (2.3).", "editions_used": "Remove it (2.3).", "unit_system_note": "Move it to audit_notes or a note (2.3).", "scope": "Move it to the library _config/_settings (2.3, 3.1).", "capabilities": "Move it to the library _config/_settings (2.3, 3.1).", "seismic_site_owner": "Move it to the library _config/_settings (2.3).", "feeds": "Remove it; identity facts live in the envelope (2.3, 7.5).", "valores": "Remove it; identity facts live in the envelope (2.3, 7.5).", "units": "Not a block name: rename by clause scope (3.1).", "properties": "Not a block name: rename by clause scope (3.1)."},
+    "block": {"reference": "Use the inline source with its section (2.3).", "code_ref": "Use the inline source with its section (2.3).", "cite_key": "A cite key lives only inside a source (2.3).", "needs_source_keys": "Use needs_source (2.3).", "locus": "Use the section of the inline source (2.3)."},
+    "source": {"doc_id": "Remove it; the cite key identifies the document (2.3).", "filename": "Remove it; the cite key names the file (2.3, 3.2).", "pdf_index": "Use page_pdf, 1-based (2.3).", "tier": "Remove it (2.3).", "nota": "Move it to audit_notes (2.3).", "read_from_pdf": "Move it to audit_notes (2.3).", "library_status": "Use pending_document (2.3, 3.2)."},
+    "source_reference": "STANDARD_EPYSON_CANONICAL_DESIGN_2026-12-23.md 2.3"
+  }
+}

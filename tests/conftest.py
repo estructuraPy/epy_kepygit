@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import json
 import pickle
 import sqlite3
 from pathlib import Path
@@ -163,3 +164,80 @@ def case_pair(tmp_path: Path) -> tuple[Path, Path]:
         delete=("notes",),
     )
     return first, second
+
+
+# -- standard slices ----------------------------------------------------
+
+
+def make_source(cite_key: str = "2099xx", **extra: Any) -> dict[str, Any]:
+    """Return a well-formed inline ``source`` with both traces and pages."""
+    base: dict[str, Any] = {
+        "cite_key": cite_key,
+        "section": "Table 1",
+        "page": 7,
+        "page_pdf": 9,
+        "trace_es": "Valor {value} (Tabla 1)",
+        "trace_en": "Value {value} (Table 1)",
+    }
+    base.update(extra)
+    return base
+
+
+def make_standard(stem: str = "2099xx", **changes: Any) -> dict[str, Any]:
+    """Return a valid ``_standards`` slice, ``changes`` applied on top."""
+    doc: dict[str, Any] = {
+        "standard_id": stem,
+        "version": "1.0.0",
+        "designation": "XX-99",
+        "description": "A slice written for the tests of the envelope.",
+        "edition_year": 2099,
+        "country": "Costa Rica",
+        "unit_system": "SI",
+        "philosophy": ["LRFD"],
+        "audit_status": "verified",
+        "audit_notes": "",
+        "supersedes": [],
+        "complement_with": [],
+        "limits": {"max": 5.0, "min": 1.0, "source": make_source(stem)},
+    }
+    doc.update(changes)
+    if "needs_source" in doc:
+        reasons = doc.pop("needs_source")
+        position = list(doc).index("complement_with") + 1
+        items = list(doc.items())
+        items.insert(position, ("needs_source", reasons))
+        doc = dict(items)
+    return doc
+
+
+def make_method(stem: str = "2099book", **changes: Any) -> dict[str, Any]:
+    """Return a valid ``_methods`` slice with one sourced block."""
+    doc: dict[str, Any] = {
+        "method_id": stem,
+        "version": "1.0.0",
+        "designation": "Book (2099)",
+        "description": "A method slice written for the tests of the envelope.",
+        "edition_year": 2099,
+        "unit_system": "SI",
+        "audit_status": "verified",
+        "audit_notes": "",
+        "limits": {"max": 5.0, "source": make_source(stem)},
+    }
+    doc.update(changes)
+    if "needs_source" in doc:
+        reasons = doc.pop("needs_source")
+        position = list(doc).index("audit_notes") + 1
+        items = list(doc.items())
+        items.insert(position, ("needs_source", reasons))
+        doc = dict(items)
+    return doc
+
+
+def put_entry(
+    root: Path, category: str, stem: str, document: dict[str, Any]
+) -> Path:
+    """Write ``document`` as ``<root>/<category>/<stem>.epyson``."""
+    path = root / category / f"{stem}.epyson"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path

@@ -15,6 +15,7 @@ def test_the_two_categories_are_discovered_not_listed():
     assert _loader.config_categories() == ["_catalogs", "_settings"]
     assert _loader.list_config("_settings") == [
         "reconcile_settings",
+        "standard_envelope",
         "store_format",
     ]
 
