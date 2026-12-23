@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 import json
 
-from epy_kepygit._core._emit import dumps_compact, is_legacy_layout
+from epy_kepygit._core._emit import dumps_compact
 
 
 def test_leaves_stay_on_one_line_and_the_outer_container_expands() -> None:
@@ -43,13 +43,3 @@ def test_scalars_empties_lists_and_foreign_values() -> None:
     day = datetime.date(2026, 1, 2)
     assert json.loads(dumps_compact({"d": day})) == {"d": "2026-01-02"}
     assert dumps_compact({"é": "ñ"}) == '{\n  "é": "ñ"\n}'
-
-
-def test_the_earlier_layout_is_recognised_in_both_directions() -> None:
-    value = {"a": {"b": 1}, "c": [1, 2]}
-    legacy = json.dumps(value, sort_keys=True, indent=2)
-    assert is_legacy_layout(legacy)
-    assert not is_legacy_layout(dumps_compact(value))
-    assert json.loads(legacy) == json.loads(dumps_compact(value))
-    assert not is_legacy_layout("not json")
-    assert not is_legacy_layout("{}")
