@@ -158,13 +158,34 @@ Give a project a stable identity once, when it is created:
 `declare_project("project.kepy")`. Files created before identities existed
 are linked by shared history, or by your explicit confirmation.
 
+## Standard slices and `complement_with`
+
+A standard is the union of the slices each library keeps under its cite key
+(`_config/_standards/<cite key>.epyson`, books in `_methods`). The envelope
+(12 keys, order, vocabularies, reserved and prohibited keys) is data in
+`_config/_settings/standard_envelope.epyson`.
+
+- `validate_standard(path_or_record)` checks one file and returns
+  `Finding(rule, message, path)` items; every refusal names its rule id
+  (`SC001`, `SC003` to `SC008`, `SC010`, `SC014`). Suite-wide rules stay in
+  the coordination tool.
+- `load_standard_record(store, standard_id)` reads through a `ConfigStore`
+  and refuses with `StandardRecordError` listing the findings.
+- `StandardChain(library, store, peers)` is the one resolver: `value`,
+  `block` (merged per key, lists and scalars whole), `chain` and `record`.
+  `peers` are the `epy_suite_connect` doors (modules with `list_config` and
+  `read_config`) of libraries the caller already depends on; nothing else
+  is imported. Cycles, a complement that goes back to a superseded edition,
+  two libraries holding one block and an unreachable cite key are refused by
+  name; each result carries value, source, supplying standard, hop and path.
+
 ## Layout
 
 ```
 src/epy_kepygit/
 ├── _api.py              # the one public API module
-├── _config/             # store_format, reconcile_settings, report_text, sync_conflict_patterns
-├── _core/               # _loader, _text, _pickles, _plain (safe decoder), _blocks (diff3)
+├── _config/             # store_format, reconcile_settings, standard_envelope, report_text, sync_conflict_patterns
+├── _core/               # _loader, _text, _pickles, _plain (safe decoder), _blocks (diff3), _standard_envelope, _standard_chain
 ├── _design/             # _store, _reader, _engine, _structured, _plan, _roles, _report, _writer ...
 └── epy_suite_connect/   # _adapters (get_suite_info, reconciliation door)
 ```
