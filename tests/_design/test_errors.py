@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from epy_kepygit import _api
+from epy_kepygit import kepygit
 from epy_kepygit._design import _errors
 
 
@@ -18,7 +18,7 @@ def test_every_refusal_is_a_reconcile_error():
 )
 def test_unsafe_states_share_one_parent(name):
     assert issubclass(getattr(_errors, name), _errors.UnsafeStoreError)
-    assert getattr(_api, name) is getattr(_errors, name)
+    assert getattr(kepygit, name) is getattr(_errors, name)
 
 
 def test_unresolved_lists_its_units():

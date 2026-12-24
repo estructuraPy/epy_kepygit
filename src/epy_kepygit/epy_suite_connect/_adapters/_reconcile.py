@@ -6,7 +6,7 @@ resolutions or bulk policies, apply, and read the verified result.
 
 from __future__ import annotations
 
-from epy_kepygit._api import (
+from epy_kepygit.kepygit import (
     AutoTake,
     Clash,
     ConfigEntryError,

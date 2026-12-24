@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from epy_kepygit._api import (
+from epy_kepygit.kepygit import (
     Finding,
     Resolved,
     ResolvedBlock,

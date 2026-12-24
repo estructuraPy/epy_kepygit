@@ -183,7 +183,7 @@ A standard is the union of the slices each library keeps under its cite key
 
 ```
 src/epy_kepygit/
-├── _api.py              # the one public API module
+├── kepygit.py              # the one public API module
 ├── _config/             # store_format, reconcile_settings, standard_envelope, report_text, sync_conflict_patterns
 ├── _core/               # _loader, _text, _pickles, _plain (safe decoder), _blocks (diff3), _standard_envelope, _standard_chain
 ├── _design/             # _store, _reader, _engine, _structured, _plan, _roles, _report, _writer ...
