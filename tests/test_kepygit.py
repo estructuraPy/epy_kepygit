@@ -1,4 +1,4 @@
-"""Tests of ``epy_kepygit._api`` (the one public API module)."""
+"""Tests of ``epy_kepygit.kepygit`` (the one public API module)."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ import re
 import pytest
 
 import epy_kepygit
-from epy_kepygit import _api
+from epy_kepygit import kepygit
 
 
-@pytest.mark.parametrize("name", _api.__all__)
+@pytest.mark.parametrize("name", kepygit.__all__)
 def test_each_public_name_is_the_api_object(name):
-    assert getattr(epy_kepygit, name) is getattr(_api, name)
+    assert getattr(epy_kepygit, name) is getattr(kepygit, name)
     assert name in epy_kepygit.__all__
 
 
@@ -22,7 +22,7 @@ def test_the_version_is_semver():
 
 
 def test_the_api_declares_the_store_and_the_reconciliation_names():
-    names = set(_api.__all__)
+    names = set(kepygit.__all__)
     assert {"KepyGit", "Version", "diff_text"} <= names
     assert {
         "build_plan",

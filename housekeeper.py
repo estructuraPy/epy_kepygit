@@ -27,7 +27,7 @@ from pathlib import Path
 
 LIB_ROOT = Path(__file__).resolve().parent
 PACKAGE = "epy_kepygit"
-API_MODULE = "_api.py"
+API_MODULE = "kepygit.py"
 PURPOSE_FOLDER = "_design"
 REQUIRED_FOLDERS = frozenset(
     {"_config", "_core", PURPOSE_FOLDER, "epy_suite_connect"}
@@ -128,7 +128,7 @@ def audit_tests_layout(lib_root: Path) -> list[str]:
                 violations.append(
                     f"tests/{child.name}/ has no src/{PACKAGE}/{child.name}/"
                 )
-        elif child.name not in {f"test{API_MODULE}", "conftest.py"}:
+        elif child.name not in {f"test_{API_MODULE}", "conftest.py"}:
             violations.append(f"tests/{child.name}: loose test file")
     return violations
 
