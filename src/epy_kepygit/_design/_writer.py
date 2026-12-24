@@ -6,7 +6,6 @@ import gzip
 import hashlib
 import json
 import os
-import pickle
 import shutil
 import sqlite3
 from collections.abc import Sequence
@@ -22,6 +21,7 @@ from epy_kepygit._core._blocks import (
 )
 from epy_kepygit._core._pickles import decode
 from epy_kepygit._core._plain import MISSING, same
+from epy_kepygit._core._public_pickle import kepy_pickle_dumps
 from epy_kepygit._core._text import blocks
 from epy_kepygit._design._errors import (
     InputChangedError,
@@ -321,7 +321,7 @@ def _value(
     if res.choice == "base":
         return [(key, base.get(key))]
     if res.choice == "manual":
-        packed = pickle.dumps(res.manual, protocol=pickle.HIGHEST_PROTOCOL)
+        packed = kepy_pickle_dumps(res.manual)
         return [
             (key, Entry(packed, False, hashlib.sha256(packed).hexdigest()))
         ]
@@ -384,7 +384,7 @@ def _merged_pairs(
         for p in plains.values()
         if p is not None and not same(p.value, base_plain.value)
     )
-    packed = pickle.dumps(merged, protocol=protocol)
+    packed = kepy_pickle_dumps(merged, protocol=protocol)
     entry = Entry(packed, False, hashlib.sha256(packed).hexdigest())
     pairs: list[tuple[str, Entry | None]] = [(key, entry)]
     pairs.extend(extra.items())
