@@ -20,6 +20,10 @@ what it owns, and :meth:`ReconcilePlan.to_report` prints it all.
 from __future__ import annotations
 
 from epy_kepygit._core._emit import dumps_compact
+from epy_kepygit._core._public_pickle import (
+    kepy_pickle_dumps,
+    kepy_pickle_loads,
+)
 from epy_kepygit._core._settings_views import (
     load_settings,
     load_settings_record,
@@ -184,6 +188,8 @@ __all__ = [
     "find_sync_conflicts",
     "order_sides",
     "dumps_compact",
+    "kepy_pickle_dumps",
+    "kepy_pickle_loads",
     "field_declarations_key",
     "project_identity",
     "read_audit",
