@@ -31,6 +31,7 @@ from epy_kepygit._design._errors import (
     VerificationError,
 )
 from epy_kepygit._design._integrity import file_sha256, open_readonly
+from epy_kepygit._design._namespace_merge import carry_namespaces
 from epy_kepygit._design._plan import Clash, ReconcilePlan
 from epy_kepygit._design._reader import (
     Entry,
@@ -510,7 +511,7 @@ def _write_docs(
     with KepyGit(path) as git:
         for doc, text in final.items():
             if text is not None and text != _doc_text(sides[first], doc):
-                git.commit(doc, text, author=author)
+                git.append(doc, text, author=author)
             if doc not in clashed:
                 continue
             for label in plan.labels()[1:]:
@@ -520,7 +521,7 @@ def _write_docs(
                 if other[-1].text == _doc_text(sides[first], doc):
                     continue
                 for item in other:
-                    git.commit(
+                    git.append(
                         template.format(path=doc, side=label),
                         item.text,
                         author=item.author or author,
@@ -726,6 +727,7 @@ def _build(
         conn.close()
     if docs:
         _write_docs(temp, plan, sides, docs, reconciled_by)
+    carry_namespaces(temp, list(sides.values()), reconciled_by)
     return name, tuple(parents)
 
 

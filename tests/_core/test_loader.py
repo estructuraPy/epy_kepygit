@@ -14,6 +14,8 @@ def test_the_store_is_built_on_the_packaged_config_folder():
 def test_the_two_categories_are_discovered_not_listed():
     assert _loader.config_categories() == ["_catalogs", "_settings"]
     assert _loader.list_config("_settings") == [
+        "namespace_contract",
+        "portable_paths",
         "reconcile_settings",
         "standard_envelope",
         "store_format",

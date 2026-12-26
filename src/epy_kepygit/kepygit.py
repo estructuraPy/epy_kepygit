@@ -10,6 +10,10 @@ the versions in a folder, :func:`build_plan` lists the clashes,
 :meth:`ReconcilePlan.resolve` / :meth:`ReconcilePlan.apply_policy` take
 the user's decisions, :func:`apply_plan` writes and verifies the result.
 
+Libraries share one project store through :class:`ProjectStore`: each
+writes only its own namespace, shared records are stored once and referenced,
+every write is a version of plain data and binaries are kept once by hash.
+
 Inside a value that holds plain data only the paths that really clash
 are clashes (``state:<key>/<path>``), records of lists are matched by the
 id fields a project declares (:func:`read_project_settings`), documents
@@ -20,6 +24,12 @@ what it owns, and :meth:`ReconcilePlan.to_report` prints it all.
 from __future__ import annotations
 
 from epy_kepygit._core._emit import dumps_compact
+from epy_kepygit._core._namespace_rules import NamespaceError
+from epy_kepygit._core._paths import (
+    AbsolutePathError,
+    portable_path,
+    resolve_portable_path,
+)
 from epy_kepygit._core._public_pickle import (
     kepy_pickle_dumps,
     kepy_pickle_loads,
@@ -68,6 +78,11 @@ from epy_kepygit._design._errors import (
     VerificationError,
 )
 from epy_kepygit._design._integrity import check_store
+from epy_kepygit._design._namespace import ProjectStore
+from epy_kepygit._design._path_scan import (
+    PathFinding,
+    find_absolute_paths,
+)
 from epy_kepygit._design._plan import (
     AutoTake,
     Clash,
@@ -157,11 +172,18 @@ __all__ = [
     "KepyGit",
     "KepyReconcileError",
     "NoSharedIdentityError",
+    "AbsolutePathError",
+    "PathFinding",
+    "find_absolute_paths",
+    "portable_path",
+    "resolve_portable_path",
+    "NamespaceError",
     "NotEnoughVersionsError",
     "OutputExistsError",
     "Policy",
     "ProjectSettings",
     "ProjectSettingsError",
+    "ProjectStore",
     "ReconcilePlan",
     "ReconcileResult",
     "Resolution",

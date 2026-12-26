@@ -1,0 +1,13 @@
+{
+  "setting_id": "portable_paths",
+  "version": "1.0.0",
+  "description": "A .kepy or .zepy never holds an absolute local path: what counts as one, and the environment variables that declare a shared root a stored path may name.",
+  "audit_status": "n_a",
+  "declared_roots": ["EPY_PROJECTS_ROOT", "EPY_REFERENCES_ROOT"],
+  "root_template": "${{{name}}}",
+  "absolute_patterns": [
+    "(?<![A-Za-z0-9])[A-Za-z]:(?:\\\\|/)(?!/)[^\"'<>|\\r\\n]*",
+    "^\\\\\\\\[\\w.$-]+\\\\[^\"'<>|\\r\\n]*",
+    "(?<![\\w.}-])/(?:home|Users|mnt|tmp|root|var|opt|media)/[^\"'<>|\\r\\n]*"
+  ]
+}

@@ -9,14 +9,17 @@ line diff.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from epy_kepygit._core._emit import dumps_compact
+from epy_kepygit._core._namespace_rules import NamespaceError, is_namespaced
 from epy_kepygit._core._text import (
     block_separator,
     blocks,
@@ -24,7 +27,12 @@ from epy_kepygit._core._text import (
     sha,
 )
 
-__all__ = ["KepyGit", "Version", "require_author"]
+__all__ = ["ASSET_SCHEMA", "KepyGit", "Version", "require_author"]
+
+ASSET_SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS kepy_assets "
+    "(sha256 TEXT PRIMARY KEY, value BLOB NOT NULL)"
+)
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS kepy_blobs (
@@ -158,6 +166,21 @@ class KepyGit:
 
         Raises:
             ValueError: When ``author`` is blank.
+            NamespaceError: When ``path`` lies in a library namespace; only
+                that library writes there, through :class:`ProjectStore`.
+        """
+        if is_namespaced(path):
+            raise NamespaceError(
+                f"{path!r} lies in a library namespace: write it with "
+                "ProjectStore(library=...) of its owner"
+            )
+        return self.append(path, text, author=author)
+
+    def append(self, path: str, text: str, *, author: str) -> Version:
+        """Append a version with no namespace check.
+
+        Internal writer of :class:`ProjectStore`, the history replay and the
+        reconciliation; every other caller uses :meth:`commit`.
         """
         author = require_author(author)
         latest = self._latest(path)
@@ -269,6 +292,49 @@ class KepyGit:
         ``author`` is who restores it; it is required like on a commit.
         """
         return self.commit(path, self.content(path, version), author=author)
+
+    def put_blob(self, data: bytes) -> str:
+        """Keep binary ``data`` once, keyed by its SHA-256, and return it."""
+        digest = hashlib.sha256(data).hexdigest()
+        self._conn.execute(ASSET_SCHEMA)
+        self._conn.execute(
+            "INSERT OR IGNORE INTO kepy_assets(sha256, value) VALUES (?, ?)",
+            (digest, data),
+        )
+        self._durable()
+        return digest
+
+    def assets(self) -> Iterator[tuple[str, bytes]]:
+        """Yield ``(sha256, bytes)`` of every binary asset, by hash."""
+        held = self._conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name = 'kepy_assets'"
+        ).fetchone()
+        if held is None:
+            return
+        for digest, value in self._conn.execute(
+            "SELECT sha256, value FROM kepy_assets ORDER BY sha256"
+        ):
+            yield str(digest), bytes(value)
+
+    def replay(
+        self, path: str, history: Sequence[tuple[str, str]]
+    ) -> list[Version]:
+        """Rebuild a packaged document from its ``(text, author)`` history.
+
+        Restoring a project package is not a new write, so a namespaced path
+        is accepted here; the document must not exist yet.
+
+        Raises:
+            ValueError: ``path`` already has versions.
+        """
+        if self._latest(path) is not None:
+            raise ValueError(
+                f"{path!r} already has versions: a history is only replayed "
+                "into a store that lacks it"
+            )
+        return [
+            self.append(path, text, author=author) for text, author in history
+        ]
 
     def blob_count(self) -> int:
         """Return how many blocks the store keeps."""

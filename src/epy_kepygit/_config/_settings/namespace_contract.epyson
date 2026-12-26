@@ -1,0 +1,14 @@
+{
+  "setting_id": "namespace_contract",
+  "version": "1.0.0",
+  "description": "The project store's namespace contract: how a library and a document are named, how a shared record is referenced, how a binary asset is described and from which size an identical copy in another namespace is refused.",
+  "audit_status": "n_a",
+  "library_pattern": "epy_[a-z0-9_]+",
+  "segment_pattern": "[A-Za-z0-9_][A-Za-z0-9_.\\-]*",
+  "path_separator": "/",
+  "ref_keys": {"path": "kepy_ref", "sha": "sha256"},
+  "asset_keys": {"sha": "kepy_asset", "bytes": "bytes", "media_type": "media_type"},
+  "min_duplicate_chars": 256,
+  "ref_suffix_chars": 12,
+  "busy_timeout_seconds": 30
+}

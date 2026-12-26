@@ -22,6 +22,40 @@ with KepyGit("project.kepy") as git:
     print(git.diff("report", 1, 2))
 ```
 
+## One project store shared by every library
+
+`ProjectStore` is the namespace contract of the project `.kepy`:
+
+```python
+from epy_kepygit import ProjectStore, portable_path
+
+with ProjectStore("project.kepy", library="epy_analysis", author=author) as s:
+    s.write("model", {"ifc": portable_path(ifc, project_root), "nodes": nodes})
+
+with ProjectStore("project.kepy", library="epy_concrete", author=author) as s:
+    s.write("design", {"model": s.reference("epy_analysis/model")})
+    design = s.resolve(s.read("epy_concrete/design"))
+    s.put_asset("figures/beam", png, "image/png")
+```
+
+- A library writes only `<library>/<name>`; every library reads every
+  namespace. `KepyGit.commit` refuses a namespaced path.
+- A record another library owns is referenced by its content hash, never
+  copied: an identical record or field is refused by name.
+- Every write is a version with its author; `write_many` is one transaction.
+- A document holds plain data only (`dict`, `list`, `str`, `int`, finite
+  `float`, `bool`, `None`).
+- No absolute local path is written: `portable_path` gives the form relative
+  to the project root or to a declared root (`EPY_PROJECTS_ROOT`,
+  `EPY_REFERENCES_ROOT`); `resolve_portable_path` reads it back.
+  `find_absolute_paths(kepy)` lists those already inside a store, history
+  included.
+- Binaries (figures, IFC, PDF) are kept once by hash with `put_asset` and
+  read with `read_asset`.
+
+These documents are ordinary mini-git documents, so they are packaged and
+reconciled like any other.
+
 ## Reconciling two copies of one project
 
 When a project folder is shared through a cloud service (OneDrive, Google

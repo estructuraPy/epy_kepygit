@@ -384,6 +384,12 @@ def _doc_units(sides: list[Side], plan: ReconcilePlan) -> None:
             digests[side.label] = latest.sha256 if latest else None
             texts[side.label] = latest.text[:chars] if latest else None
         rule, taken = _classify(digests, b_digest, has_base)
+        present = {k: v for k, v in digests.items() if v is not None}
+        if not has_base and len(set(present.values())) == 1:
+            # A document is never deleted, so a side without it lacks an
+            # addition of the others.
+            rule = "one_side" if len(present) == 1 else "identical"
+            taken = list(present)
         unit = _DOC + path
         if taken is not None:
             if rule != "unchanged":
