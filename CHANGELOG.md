@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to epy_kepygit are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- `ProjectStore`: the namespace contract of the shared project `.kepy`, with
+  portable paths and a path scanner.
+- The public-path pickler and the `load_settings`, `load_settings_record`,
+  `require`, `validate_standard` and `load_standard_record` entry points, with
+  the `StandardChain` `complement_with` resolver.
+
+### Changed
+
+- The public module is `kepygit`.
+- The emitter refuses a value JSON cannot carry, naming its key path.
+- Only the compact stored layout is read.
+
+### Fixed
+
+- An empty overlay table keeps the shipped rows and the home variable is the
+  user root.
+
+## [0.4.0]
+
+- The suite `ConfigStore` and the single `epyson`/`epyx` reader and writer.
+
+## [0.3.0]
+
+- Reconciliation of values by path and documents by block, role policies,
+  report and deterministic apply.
+
+## [0.2.0]
+
+- Reconciliation of diverged copies of one kepy project.
+
+## [0.1.0]
+
+- Versioning, line diffs and restore over the kepy store.
