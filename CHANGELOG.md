@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ConfigStore.categories` and `catalogue` list only the categories the library
+  ships, never a private or backup folder of the user's home.
 - An empty overlay table keeps the shipped rows and the home variable is the
   user root.
 

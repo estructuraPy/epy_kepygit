@@ -191,9 +191,16 @@ def test_an_added_entry_is_listed_edited_in_place_and_removed_whole(lib):
     )
     assert "alloy" not in lib.list_config("_materials")
     _put(lib.user_home() / "_vendors" / "acme.epyson", {"vendor_id": "acme"})
-    assert "_vendors" in lib.categories() and lib.read_config(
-        "_vendors", "acme"
-    ) == {"vendor_id": "acme"}
+    assert lib.read_config("_vendors", "acme") == {"vendor_id": "acme"}
+
+
+def test_a_folder_the_library_does_not_ship_is_never_listed(lib):
+    stray = lib.user_home() / "_kept_aside" / "copy.epyson"
+    stray.parent.mkdir(parents=True, exist_ok=True)
+    stray.write_text("not even JSON", encoding="utf-8")
+
+    assert "_kept_aside" not in lib.categories()
+    assert "_kept_aside" not in lib.catalogue()
 
 
 def test_a_removed_shipped_entry_is_hidden_everywhere_until_written_again(lib):
@@ -489,3 +496,7 @@ def test_nested_edits_reuse_an_existing_object_and_prune_only_what_empties(
         "E": 200,
         "nu": 0.25,
     }
+
+
+def test_a_library_that_ships_no_config_folder_lists_nothing(tmp_path):
+    assert ConfigStore("epy_bare", tmp_path / "absent").categories() == []

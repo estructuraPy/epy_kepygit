@@ -3,8 +3,8 @@
 A library builds ONE :class:`ConfigStore` from its name and its package's ``_config`` folder; nothing else is
 written per library. The store lists no id in code:
 
-* **Discovery.** A category is a folder ``_config/<category>/`` and an entry is a ``<id>.epyson`` file in it. The
-  listing is the folder scan (shipped files plus those the user added, minus those the user removed); a file is never
+* **Discovery.** A category is a shipped folder ``_config/<category>/`` and an entry is a ``<id>.epyson`` file in it.
+  The listing is the folder scan (shipped files plus those the user added, minus those the user removed); a file is never
   opened to be listed, so one malformed file cannot break a listing. An added file is available at once; a deleted
   one makes only that entry unavailable.
 * **The ``*_id`` convention.** The folder names the key: its singular plus ``_id`` (``_materials`` ->
@@ -301,10 +301,12 @@ class ConfigStore:
         }
 
     def categories(self) -> list[str]:
-        """Return the category folders, shipped and user-added, sorted."""
-        return sorted(
-            self._folders(self.shipped_root) | self._folders(self.user_home())
-        )
+        """Return the category folders the library ships, sorted.
+
+        A folder of the user's home that the library does not ship (a
+        private copy, a backup) is not a category: it is never listed.
+        """
+        return sorted(self._folders(self.shipped_root))
 
     def list_config(self, category: str) -> list[str]:
         """Return the ids available in a category now (folder scan only; no file is opened)."""
