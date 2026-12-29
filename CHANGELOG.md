@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A UNC path inside a sentence, `//server/share`, `/srv`, `/data` and `~/` are recognised as absolute paths.
 - `ProjectStore`: the namespace contract of the shared project `.kepy`, with
   portable paths and a path scanner.
 - The public-path pickler and the `load_settings`, `load_settings_record`,

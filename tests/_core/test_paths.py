@@ -21,6 +21,11 @@ from epy_kepygit._core._paths import absolute_paths, refuse_absolute
         "\\\\server\\share\\f",
         "/home/someone/f",
         "file:///C:/x",
+        "see \\\\srv\\share\\x.pdf",
+        "//server/share/x.pdf",
+        "/srv/data/x.ifc",
+        "/data/x",
+        "~/x.ifc",
     ],
 )
 def test_an_absolute_path_is_found(text):
@@ -36,6 +41,9 @@ def test_an_absolute_path_is_found(text):
         "ratio 1:/2",
         "a/model",
         "Note:\nnext",
+        "// a comment, not a share",
+        "rows end with \\\\ \\hline",
+        "~~struck~~/kept",
     ],
 )
 def test_a_portable_text_is_not_flagged(text):
