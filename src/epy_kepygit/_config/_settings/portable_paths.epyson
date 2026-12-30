@@ -10,6 +10,8 @@
     "(?<![\\w\\\\])\\\\\\\\[\\w.$-]+\\\\[^\"'<>|\\r\\n]*",
     "(?<![\\w.:}/-])//[\\w.$-]+/[^\"'<>|\\r\\n]*",
     "(?<![\\w.}~-])~/[^\"'<>|\\r\\n]*",
-    "(?<![\\w.}-])/(?:home|Users|mnt|tmp|root|var|opt|media|srv|data)/[^\"'<>|\\r\\n]*"
+    "(?<![\\w.}-])/(?:home|Users|mnt|tmp|root|var|opt|media|srv|data|etc|usr|projects)/[^\"'<>|\\r\\n]*",
+    "(?<![\\w.}:/-])/[a-z]/[\\w.-]+/[^\"'<>|\\r\\n]*",
+    "(?<![\\w.}\\\\-])\\\\(?:Users|home|projects|workspace)\\\\[^\"'<>|\\r\\n]*"
   ]
 }

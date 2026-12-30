@@ -26,6 +26,11 @@ from epy_kepygit._core._paths import absolute_paths, refuse_absolute
         "/srv/data/x.ifc",
         "/data/x",
         "~/x.ifc",
+        "/etc/app/x.cfg",
+        "see /usr/share/x",
+        "/d/workspace/temp/x",
+        "/projects/house/x.ifc",
+        "\\Users\\someone\\x.ifc",
     ],
 )
 def test_an_absolute_path_is_found(text):
@@ -44,6 +49,10 @@ def test_an_absolute_path_is_found(text):
         "// a comment, not a share",
         "rows end with \\\\ \\hline",
         "~~struck~~/kept",
+        "N/m/s",
+        "docs/etc/usr/notes.md",
+        "https://example.org/usr/share/a",
+        "see /a/ for the unit",
     ],
 )
 def test_a_portable_text_is_not_flagged(text):
