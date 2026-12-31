@@ -93,7 +93,12 @@ def test_document_stores_join_by_the_root_of_their_history(tmp_path):
 
 
 def test_db_copies_are_found_with_the_shipped_settings(tmp_path):
-    _project(tmp_path, "model.db")
+    save_case(
+        tmp_path / "model.db",
+        {"wall": 1},
+        author="alice",
+        at="2026-01-01T10:00:00+00:00",
+    )
     shutil.copyfile(tmp_path / "model.db", tmp_path / "model copy.db")
     (group,) = _sync.find_project_versions(tmp_path).groups
     assert [p.name for p in group.paths] == ["model copy.db", "model.db"]
