@@ -8,12 +8,14 @@ from pathlib import Path
 
 import pytest
 
+from epy_kepygit._design import _writer
 from epy_kepygit.kepygit import (
     ForeignTableError,
     InvalidResolutionError,
     KepyGit,
     ResolutionPolicy,
     UnresolvedClashError,
+    VerificationError,
     apply_plan,
     build_plan,
 )
@@ -187,5 +189,60 @@ def test_rows_that_break_a_constraint_are_refused(tmp_path):
     _run(b, "INSERT INTO tag VALUES (2, 'wall')")
     plan = build_plan([a, b], mine=a)
     with pytest.raises(ForeignTableError, match="constraint"):
+        _apply(tmp_path, plan, a, b)
+    assert not (tmp_path / "out.kepy").exists()
+
+
+def test_an_unchanged_virtual_table_and_rows_without_a_key_are_kept(tmp_path):
+    a, b = _pair(
+        tmp_path,
+        NOTES,
+        "CREATE VIRTUAL TABLE idx USING fts5(body)",
+        "INSERT INTO idx VALUES ('x')",
+        "INSERT INTO notes VALUES (NULL, 'first')",
+    )
+    _run(b, "INSERT INTO notes VALUES (NULL, 'second')")
+    out = _apply(tmp_path, build_plan([a, b], mine=a), a, b)
+    assert _select(out, "SELECT body FROM notes ORDER BY body") == [
+        ("first",),
+        ("second",),
+    ]
+    assert _select(out, "SELECT body FROM idx") == [("x",)]
+
+
+def test_an_index_the_united_rows_break_is_refused(tmp_path):
+    a, b = _pair(tmp_path, NOTES)
+    _run(a, "INSERT INTO notes VALUES ('n1', 'same')")
+    _run(
+        b,
+        "INSERT INTO notes VALUES ('n2', 'same')",
+        "CREATE UNIQUE INDEX one_body ON notes (body)",
+    )
+    plan = build_plan([a, b], mine=a)
+    with pytest.raises(ForeignTableError, match="one_body"):
+        _apply(tmp_path, plan, a, b)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "CREATE TABLE extra (id TEXT)",
+        "INSERT INTO notes VALUES ('n2', 'only here')",
+        "INSERT INTO log VALUES ('again')",
+    ],
+)
+def test_a_result_that_lost_something_is_not_published(
+    tmp_path, monkeypatch, change
+):
+    a, b = _pair(
+        tmp_path,
+        NOTES,
+        "CREATE TABLE log (host TEXT)",
+        "INSERT INTO log VALUES ('again')",
+    )
+    _run(b, change)
+    plan = build_plan([a, b], mine=a)
+    monkeypatch.setattr(_writer, "write_foreign", lambda *args: None)
+    with pytest.raises(VerificationError, match="were not kept"):
         _apply(tmp_path, plan, a, b)
     assert not (tmp_path / "out.kepy").exists()
