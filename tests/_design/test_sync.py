@@ -92,6 +92,13 @@ def test_document_stores_join_by_the_root_of_their_history(tmp_path):
     assert len(_sync.find_project_versions(tmp_path).groups) == 1
 
 
+def test_db_copies_are_found_with_the_shipped_settings(tmp_path):
+    _project(tmp_path, "model.db")
+    shutil.copyfile(tmp_path / "model.db", tmp_path / "model copy.db")
+    (group,) = _sync.find_project_versions(tmp_path).groups
+    assert [p.name for p in group.paths] == ["model copy.db", "model.db"]
+
+
 def test_recursion_and_suffixes(tmp_path):
     sub = tmp_path / "sub"
     sub.mkdir()
