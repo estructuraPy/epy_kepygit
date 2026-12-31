@@ -4,6 +4,7 @@ from __future__ import annotations
 
 __all__ = [
     "DifferentProjectError",
+    "ForeignTableError",
     "InputChangedError",
     "InvalidResolutionError",
     "KepyReconcileError",
@@ -82,6 +83,10 @@ class OutputExistsError(KepyReconcileError):
 
 class VerificationError(KepyReconcileError):
     """The written file failed its verification."""
+
+
+class ForeignTableError(KepyReconcileError):
+    """A table or object of another library cannot be united."""
 
 
 class ProjectSettingsError(KepyReconcileError):

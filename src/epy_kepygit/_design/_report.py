@@ -33,6 +33,7 @@ def _clash(clash: Clash, text: dict[str, Any]) -> dict[str, Any]:
         "kind": clash.kind,
         "kind_text": text["kinds"][clash.kind],
         "path": clash.path,
+        "table": clash.table,
         "document": clash.doc_path,
         "blocks": clash.blocks,
         "heading": clash.heading,

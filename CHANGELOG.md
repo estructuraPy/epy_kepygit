@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `KepyGit.blob(sha)` reads one binary asset by its hash and verifies it.
 - A UNC path inside a sentence, `//server/share`, `/srv`, `/data` and `~/` are recognised as absolute paths.
 - `/etc`, `/usr`, `/projects`, `/d/...` and rooted `\Users\` paths are recognised as absolute paths.
 - `ProjectStore`: the namespace contract of the shared project `.kepy`, with
@@ -24,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Copies of a `.db` store are found: the shipped `store_suffixes` lists `.kepy`
+  and `.db`, as the README says.
+- `apply_plan` no longer drops what only a later copy holds in tables of other
+  libraries: rows are united by primary key, differing rows are `row:` clashes,
+  views, indexes, triggers and added columns are kept, and what cannot be united
+  raises `ForeignTableError`.
 - `ConfigStore.categories` and `catalogue` list only the categories the library
   ships, never a private or backup folder of the user's home.
 - An empty overlay table keeps the shipped rows and the home variable is the

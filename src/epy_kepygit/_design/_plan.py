@@ -87,7 +87,8 @@ class Clash:
     """Decimals the project declares for the clashing field."""
     field_label: str | None = None
     """Display label the project declares for the clashing field."""
-    """Heading of the section that holds the blocks, when the text has one."""
+    table: str | None = None
+    """Table of another library that holds the clashing row."""
 
 
 @dataclass
@@ -128,6 +129,9 @@ class ReconcilePlan:
     ) -> None:
         """Resolve one clash.
 
+        A clash on a row of another library (``row:`` units) takes only
+        the label of a side that holds the row.
+
         Args:
             unit: The clash's unit id.
             choice: A side label, ``base``, ``both`` or ``manual``.
@@ -146,6 +150,10 @@ class ReconcilePlan:
         manual: Any,
         policy: str | None,
     ) -> Resolution:
+        if item.table is not None and choice not in item.digests:
+            raise InvalidResolutionError(
+                f"{item.unit}: a row clash takes a side that holds the row"
+            )
         if choice in self.labels():
             return Resolution("side", choice, None, policy)
         if choice not in _CHOICES or choice == "side":

@@ -20,6 +20,7 @@ from epy_kepygit._design._errors import (
     InputChangedError,
     UnsupportedStoreError,
 )
+from epy_kepygit._design._foreign import Foreign, read_foreign
 from epy_kepygit._design._integrity import (
     check_store,
     file_sha256,
@@ -86,6 +87,7 @@ class Side:
     head: str | None
     state: dict[str, Entry]
     docs: dict[str, list[DocVersion]]
+    foreign: Foreign
 
     def history(self) -> set[str]:
         """Return the fingerprints of every version and doc version."""
@@ -249,6 +251,7 @@ def read_side(path: str | Path, label: str) -> Side:
             _meta(conn, keys["head"]),
             _state(conn, compressed),
             _docs(conn),
+            read_foreign(conn),
         )
     finally:
         conn.close()

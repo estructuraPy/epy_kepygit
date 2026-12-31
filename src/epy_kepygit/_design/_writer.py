@@ -30,6 +30,13 @@ from epy_kepygit._design._errors import (
     OutputExistsError,
     VerificationError,
 )
+from epy_kepygit._design._foreign import (
+    check_foreign,
+    read_foreign,
+    restore_triggers,
+    suspend_triggers,
+    write_foreign,
+)
 from epy_kepygit._design._integrity import file_sha256, open_readonly
 from epy_kepygit._design._namespace_merge import carry_namespaces
 from epy_kepygit._design._plan import Clash, ReconcilePlan
@@ -613,6 +620,9 @@ def apply_plan(
 ) -> ReconcileResult:
     """Write ONE new store from a fully resolved plan.
 
+    Tables of other libraries are united (see :func:`build_plan`): no
+    row of any input is dropped except by the side chosen on a clash.
+
     The inputs are never modified. The result is built beside
     ``output`` and moved into place only after it passes verification.
 
@@ -620,6 +630,7 @@ def apply_plan(
         UnresolvedClashError: Some clash has no resolution.
         ValueError: ``reconciled_by`` is blank.
         InputChangedError: An input differs from what was planned.
+        ForeignTableError: A table of another library cannot be united.
         OutputExistsError: ``output`` exists (unless ``overwrite``) or
             is one of the inputs.
         VerificationError: The written store failed its checks.
@@ -645,6 +656,7 @@ def apply_plan(
         shutil.copyfile(first.path, temp)
         result = _build(plan, sides, final, docs, temp, reconciled_by)
         verify_reconciled(temp, plan, final, result[0])
+        _verify_foreign(temp, plan, list(sides.values()))
         digest = file_sha256(temp)
         os.replace(temp, target)
     finally:
@@ -657,6 +669,18 @@ def apply_plan(
         len(plan.clashes),
         len(plan.auto),
     )
+
+
+def _verify_foreign(
+    path: Path, plan: ReconcilePlan, sides: list[Side]
+) -> None:
+    conn = open_readonly(path)
+    try:
+        found = read_foreign(conn)
+    finally:
+        conn.close()
+    if not check_foreign(found, plan, sides):
+        raise VerificationError("rows of another library were not kept")
 
 
 def _build(
@@ -675,6 +699,7 @@ def _build(
     try:
         for statement in _TABLES:
             conn.execute(statement)
+        suspend_triggers(conn)
         flag = first.compressed
         known = {r.fingerprint: r.name for r in first.versions.values()}
         heads: dict[str, str | None] = {}
@@ -719,6 +744,8 @@ def _build(
                 )
             )
         _meta_set(conn, keys["project_id"], plan.project_id)
+        write_foreign(conn, plan, list(sides.values()))
+        restore_triggers(conn, list(sides.values()))
         conn.commit()
     except BaseException:
         conn.rollback()

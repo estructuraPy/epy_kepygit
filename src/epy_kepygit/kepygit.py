@@ -62,6 +62,7 @@ from epy_kepygit._design._config import (
 from epy_kepygit._design._engine import build_plan, order_sides
 from epy_kepygit._design._errors import (
     DifferentProjectError,
+    ForeignTableError,
     InputChangedError,
     InvalidResolutionError,
     KepyReconcileError,
@@ -167,6 +168,7 @@ __all__ = [
     "AutoTake",
     "Clash",
     "DifferentProjectError",
+    "ForeignTableError",
     "InputChangedError",
     "InvalidResolutionError",
     "KepyGit",

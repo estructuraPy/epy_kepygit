@@ -17,6 +17,7 @@ from epy_kepygit._design._errors import (
     NoSharedIdentityError,
     NotEnoughVersionsError,
 )
+from epy_kepygit._design._foreign import foreign_units
 from epy_kepygit._design._plan import (
     AutoTake,
     Clash,
@@ -514,6 +515,10 @@ def build_plan(
         NoSharedIdentityError: Nothing links the files and the caller
             did not confirm they are one project.
 
+    Tables of other libraries are united row by row by primary key; a
+    key with different values is a ``row:`` clash, and what cannot be
+    united raises :class:`ForeignTableError`.
+
     Values that hold plain data are merged INSIDE: only the paths both
     sides changed differently clash, and lists of records are matched by
     the id fields ``project_settings`` declares (without them such a
@@ -546,6 +551,7 @@ def build_plan(
     )
     _state_units(sides, base_name, plan)
     _doc_units(sides, plan)
+    foreign_units(sides, plan)
     return plan
 
 
