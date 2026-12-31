@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from epy_kepygit import KepyGit
+from epy_kepygit import KepyGit, StoreCorruptError
 
 
 def test_versions_store_only_changes(tmp_path: Path) -> None:
@@ -254,3 +254,19 @@ def test_commit_value_is_always_compact(
         git.commit_value("doc", {**value, "z": [1, 3]}, author="Tester")
         delta = git.version_diff("doc", 2)
         assert delta.count("\n-") <= 2 and delta.count("\n+") <= 2
+
+
+def test_one_blob_is_read_by_its_hash_and_checked(tmp_path):
+    path = tmp_path / "s.kepy"
+    with KepyGit(path) as git:
+        assert git.blob("0" * 64) is None
+        sha = git.put_blob(b"one")
+        git.put_blob(b"two")
+        assert git.blob(sha) == b"one"
+        assert git.blob("0" * 64) is None
+    conn = sqlite3.connect(path)
+    conn.execute("UPDATE kepy_assets SET value=? WHERE sha256=?", (b"x", sha))
+    conn.commit()
+    conn.close()
+    with KepyGit(path) as git, pytest.raises(StoreCorruptError, match=sha):
+        git.blob(sha)

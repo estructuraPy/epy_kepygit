@@ -26,6 +26,7 @@ from epy_kepygit._core._text import (
     diff_text,
     sha,
 )
+from epy_kepygit._design._errors import StoreCorruptError
 
 __all__ = ["ASSET_SCHEMA", "KepyGit", "Version", "require_author"]
 
@@ -315,6 +316,30 @@ class KepyGit:
             "SELECT sha256, value FROM kepy_assets ORDER BY sha256"
         ):
             yield str(digest), bytes(value)
+
+    def blob(self, sha: str) -> bytes | None:
+        """Return the binary asset stored under ``sha``, or ``None``.
+
+        One row is read by its key, and its content is checked against
+        the hash.
+
+        Raises:
+            StoreCorruptError: The stored bytes do not have that hash.
+        """
+        held = self._conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name = 'kepy_assets'"
+        ).fetchone()
+        if held is None:
+            return None
+        row = self._conn.execute(
+            "SELECT value FROM kepy_assets WHERE sha256 = ?", (sha,)
+        ).fetchone()
+        if row is None:
+            return None
+        data = bytes(row[0])
+        if hashlib.sha256(data).hexdigest() != sha:
+            raise StoreCorruptError(f"asset {sha}: content does not match")
+        return data
 
     def replay(
         self, path: str, history: Sequence[tuple[str, str]]
