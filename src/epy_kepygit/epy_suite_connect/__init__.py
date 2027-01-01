@@ -1,5 +1,12 @@
 """Adapters to other ePy Suite libraries."""
 
+from epy_kepygit._design._history import (
+    kepy_content,
+    kepy_diff,
+    kepy_restore,
+    kepy_version_diff,
+    kepy_versions,
+)
 from epy_kepygit._design._store import KepyGit, Version
 from epy_kepygit.epy_suite_connect._adapters import (
     CRITERIA_CATEGORY,
@@ -178,6 +185,11 @@ __all__ = [
     "check_store",
     "declare_project",
     "diff_text",
+    "kepy_content",
+    "kepy_diff",
+    "kepy_restore",
+    "kepy_version_diff",
+    "kepy_versions",
     "find_project_versions",
     "dumps_compact",
     "kepy_pickle_dumps",

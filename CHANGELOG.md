@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `kepy_versions`, `kepy_content`, `kepy_diff`, `kepy_restore` and
+  `kepy_version_diff`: the one-call history of a document of a store.
 - Engineering criteria sets: category `_criteria` of `ConfigStore`
   (`<set_id>.epyson`, identity `criteria_set_id`). Each record says whether a
   clause (`basis: code`, with `cite_key` and `locus`) or a written reason

@@ -85,6 +85,13 @@ from epy_kepygit._design._errors import (
     UnsupportedStoreError,
     VerificationError,
 )
+from epy_kepygit._design._history import (
+    kepy_content,
+    kepy_diff,
+    kepy_restore,
+    kepy_version_diff,
+    kepy_versions,
+)
 from epy_kepygit._design._integrity import check_store
 from epy_kepygit._design._namespace import ProjectStore
 from epy_kepygit._design._path_scan import (
@@ -220,6 +227,11 @@ __all__ = [
     "check_store",
     "declare_project",
     "diff_text",
+    "kepy_content",
+    "kepy_diff",
+    "kepy_restore",
+    "kepy_version_diff",
+    "kepy_versions",
     "find_project_versions",
     "find_sync_conflicts",
     "order_sides",
