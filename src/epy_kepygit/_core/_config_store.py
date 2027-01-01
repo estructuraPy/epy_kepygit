@@ -8,7 +8,7 @@ written per library. The store lists no id in code:
   opened to be listed, so one malformed file cannot break a listing. An added file is available at once; a deleted
   one makes only that entry unavailable.
 * **The ``*_id`` convention.** The folder names the key: its singular plus ``_id`` (``_materials`` ->
-  ``material_id``, ``_settings`` -> ``setting_id``, ``-ies`` -> ``-y``, ``_media`` -> ``medium_id``). It is the
+  ``material_id``, ``_settings`` -> ``setting_id``, ``-ies`` -> ``-y``, ``_media`` -> ``medium_id``, ``_criteria`` -> ``criteria_set_id``). It is the
   FIRST key of the file and its value is the file stem. :meth:`ConfigStore.read_config` refuses a file that breaks
   it, by name; only that entry is unavailable.
 * **The user overlay.** The shipped package is never written. Edits live under :meth:`ConfigStore.user_home`
@@ -25,6 +25,9 @@ list through :meth:`ConfigStore.glob`, so every reader of the library sees an ed
 The writers (:meth:`ConfigStore.write_config`, :meth:`ConfigStore.set_config_value`,
 :meth:`ConfigStore.reset_config`, :meth:`ConfigStore.remove_config`) are what epy_blender's interface, the
 ``epy_suite_connect`` door and the public API call.
+
+The category ``_criteria`` holds engineering criteria sets: every read and write of it is validated
+(:mod:`epy_kepygit._core._criteria`), and :meth:`ConfigStore.read_criterion` returns a value with its origin.
 """
 
 from __future__ import annotations
@@ -36,6 +39,14 @@ import sys
 from pathlib import Path
 from typing import Any, Final
 
+from epy_kepygit._core._criteria import (
+    CRITERIA_CATEGORY,
+    CriteriaError,
+    CriteriaSet,
+    Criterion,
+    build_set,
+    validate_criteria_set,
+)
 from epy_kepygit._core._epyson import dumps_epyson
 
 _EPYSON: Final[str] = ".epyson"
@@ -44,7 +55,10 @@ _ROW_KEY: Final[str] = "id"
 _ROW_REMOVED: Final[str] = "_removed"
 
 #: The only singulars the plural rule cannot derive (``-ies`` -> ``-y`` and a trailing ``s`` are the rule).
-_IRREGULAR_SINGULARS: Final[dict[str, str]] = {"media": "medium"}
+_IRREGULAR_SINGULARS: Final[dict[str, str]] = {
+    "criteria": "criteria_set",
+    "media": "medium",
+}
 
 #: Sentinel of :func:`_diff`: the target adds nothing to the base.
 _SAME: Final = object()
@@ -382,8 +396,70 @@ class ConfigStore:
                 ) from exc
             self._check_convention(category, config_id, raw)
             cached = self.read_file(path)
+            if category == CRITERIA_CATEGORY:
+                self._check_criteria(
+                    config_id, cached, self._overlay(config_id)
+                )
             self._cache[(category, config_id)] = cached
         return copy.deepcopy(cached)
+
+    # -- engineering criteria ------------------------------------------------------------------------------------
+
+    def _overlay(self, set_id: str) -> dict[str, Any] | None:
+        """The user's file over a SHIPPED criteria set, if any."""
+        target = self._user(CRITERIA_CATEGORY, set_id)
+        if not (
+            self._shipped(CRITERIA_CATEGORY, set_id).is_file()
+            and target.is_file()
+        ):
+            return None
+        return _load_json(target)
+
+    def _check_criteria(
+        self, set_id: str, effective: Any, overlay: dict[str, Any] | None
+    ) -> None:
+        shipped = self._shipped(CRITERIA_CATEGORY, set_id)
+        validate_criteria_set(
+            effective,
+            f"{self.library} {CRITERIA_CATEGORY}/{set_id}{_EPYSON}",
+            _load_json(shipped) if shipped.is_file() else None,
+            overlay,
+        )
+
+    def read_criteria_set(self, set_id: str) -> CriteriaSet:
+        """Return one effective criteria set, validated, with the origin of every value and the content hash."""
+        document = self.read_config(CRITERIA_CATEGORY, set_id)
+        overlay = self._overlay(set_id)
+        if not self._shipped(CRITERIA_CATEGORY, set_id).is_file():
+            mine, edited = frozenset(document["criteria"]), True
+        else:
+            changes = (overlay or {}).get("criteria", {})
+            mine = frozenset(
+                name for name, change in changes.items() if "value" in change
+            )
+            edited = overlay is not None
+        return build_set(set_id, document, mine, edited)
+
+    def read_criterion(self, set_id: str, name: str) -> Criterion:
+        """Return one criterion of a set with its origin; refuse by name, listing the sets that hold it."""
+        criteria = self.read_criteria_set(set_id).criteria
+        if name not in criteria:
+            raise CriteriaError(
+                f"{self.library}: the criteria set {set_id!r} does not hold {name!r}. "
+                f"Sets that hold it: {self.criteria_sets_holding(name)}"
+            )
+        return criteria[name]
+
+    def criteria_sets_holding(self, name: str) -> list[str]:
+        """Return the ids of the sets whose ``criteria`` name ``name`` (the sets are not validated here)."""
+        holding: list[str] = []
+        for set_id in self.list_config(CRITERIA_CATEGORY):
+            document = self.read_file(
+                self.config_path(CRITERIA_CATEGORY, set_id)
+            )
+            if name in document.get("criteria", {}):
+                holding.append(set_id)
+        return holding
 
     def config_schema(self, category: str) -> dict[str, str]:
         """Return the top-level key types of a category (``{key: type name}``), read from its first shipped entry."""
@@ -446,11 +522,17 @@ class ConfigStore:
                 {k: v for k, v in data.items() if not _is_identity(k)},
                 f"{category}/{config_id}",
             )
+            if category == CRITERIA_CATEGORY:
+                self._check_criteria(
+                    config_id, data, None if change is _SAME else change
+                )
             if change is _SAME:
                 target.unlink(missing_ok=True)
             else:
                 self._write(target, {id_key(category): config_id, **change})
         else:
+            if category == CRITERIA_CATEGORY:
+                self._check_criteria(config_id, data, None)
             self._write(target, data)
         self.clear_caches()
         return target
@@ -485,6 +567,15 @@ class ConfigStore:
                 node[part] = child
             node = child
         node[parts[-1]] = copy.deepcopy(value)
+        if category == CRITERIA_CATEGORY:
+            shipped = self._shipped(category, config_id)
+            if shipped.is_file():
+                edits = {k: v for k, v in data.items() if not _is_identity(k)}
+                self._check_criteria(
+                    config_id, _merge(_load_json(shipped), edits), data
+                )
+            else:
+                self._check_criteria(config_id, data, None)
         self._write(target, data)
         self.clear_caches()
         return target

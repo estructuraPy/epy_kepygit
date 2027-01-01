@@ -23,6 +23,13 @@ what it owns, and :meth:`ReconcilePlan.to_report` prints it all.
 
 from __future__ import annotations
 
+from epy_kepygit._core._criteria import (
+    CRITERIA_CATEGORY,
+    CriteriaError,
+    CriteriaSet,
+    Criterion,
+    validate_criteria_set,
+)
 from epy_kepygit._core._emit import dumps_compact
 from epy_kepygit._core._namespace_rules import NamespaceError
 from epy_kepygit._core._paths import (
@@ -148,6 +155,11 @@ __all__ = [
     "validate_standard",
     "ConfigEntryError",
     "ConfigStore",
+    "CRITERIA_CATEGORY",
+    "CriteriaError",
+    "CriteriaSet",
+    "Criterion",
+    "validate_criteria_set",
     "clear_config_caches",
     "config_catalogue",
     "config_categories",

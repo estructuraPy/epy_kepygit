@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Engineering criteria sets: category `_criteria` of `ConfigStore`
+  (`<set_id>.epyson`, identity `criteria_set_id`). Each record says whether a
+  clause (`basis: code`, with `cite_key` and `locus`) or a written reason
+  (`basis: engineering`) supports the value, with its options or range. Every
+  read and write is validated; a user overlay changes only `value`, `reason`
+  and `confirm_with` of a shipped criterion.
+- `ConfigStore.read_criteria_set`, `read_criterion` (value plus origin
+  `shipped` or `user`) and `criteria_sets_holding`; `Criterion`, `CriteriaSet`,
+  `CriteriaError`, `CRITERIA_CATEGORY` and `validate_criteria_set`.
 - `KepyGit.blob(sha)` reads one binary asset by its hash and verifies it.
 - A UNC path inside a sentence, `//server/share`, `/srv`, `/data` and `~/` are recognised as absolute paths.
 - `/etc`, `/usr`, `/projects`, `/d/...` and rooted `\Users\` paths are recognised as absolute paths.

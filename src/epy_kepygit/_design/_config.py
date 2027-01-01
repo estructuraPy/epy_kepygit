@@ -7,6 +7,13 @@ public API wrap these names.
 from __future__ import annotations
 
 from epy_kepygit._core._config_store import ConfigEntryError, ConfigStore
+from epy_kepygit._core._criteria import (
+    CRITERIA_CATEGORY,
+    CriteriaError,
+    CriteriaSet,
+    Criterion,
+    validate_criteria_set,
+)
 from epy_kepygit._core._epyson import dumps_epyson, read_epyson, write_epyson
 from epy_kepygit._core._loader import (
     clear_config_caches,
@@ -25,6 +32,11 @@ from epy_kepygit._core._loader import (
 __all__ = [
     "ConfigEntryError",
     "ConfigStore",
+    "CRITERIA_CATEGORY",
+    "CriteriaError",
+    "CriteriaSet",
+    "Criterion",
+    "validate_criteria_set",
     "clear_config_caches",
     "config_catalogue",
     "config_categories",

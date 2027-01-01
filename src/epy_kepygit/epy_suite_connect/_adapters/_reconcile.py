@@ -7,11 +7,15 @@ resolutions or bulk policies, apply, and read the verified result.
 from __future__ import annotations
 
 from epy_kepygit.kepygit import (
+    CRITERIA_CATEGORY,
     AbsolutePathError,
     AutoTake,
     Clash,
     ConfigEntryError,
     ConfigStore,
+    CriteriaError,
+    CriteriaSet,
+    Criterion,
     DifferentProjectError,
     ForeignTableError,
     InputChangedError,
@@ -76,6 +80,7 @@ from epy_kepygit.kepygit import (
     resolve_portable_path,
     set_config_value,
     user_config_home,
+    validate_criteria_set,
     verify_reconciled,
     write_config,
     write_epyson,
@@ -84,6 +89,11 @@ from epy_kepygit.kepygit import (
 __all__ = [
     "ConfigEntryError",
     "ConfigStore",
+    "CRITERIA_CATEGORY",
+    "CriteriaError",
+    "CriteriaSet",
+    "Criterion",
+    "validate_criteria_set",
     "clear_config_caches",
     "config_catalogue",
     "config_categories",
